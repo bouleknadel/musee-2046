@@ -29,8 +29,13 @@ function valide(e) {
 
 let session = null
 
-export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) {
+// Rejoindre (attendreAmi) : on n'entre que si quelqu'un est déjà dans la salle ET qu'on a reçu son état
+// par la connexion directe. Sans réponse après delaiMs, la salle n'existe pas (ou personne n'est joignable) :
+// on se déconnecte et on rejette avec Error('introuvable'). Annulation possible via signal (Error('annule')).
+export const DELAI_RECHERCHE_MS = 20000
+export async function rejoindreSalle({ code, nom, hall, attendreAmi = false, signal, delaiMs = DELAI_RECHERCHE_MS, onQuitter = () => {} }) {
   if (session) return session
+  if (signal?.aborted) throw new Error('annule')
   nom = nettoyerNom(nom)
   const room = joinRoom({
     appId: APP_ID,
@@ -232,12 +237,15 @@ export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) 
     ajouterMessage('', '', `${ami.nom} a quitté la visite.`, true)
     majListe()
   }
+  let amiJoint
+  const premierAmi = new Promise(r => { amiJoint = r })
   joueurs.onChange((val, ctx) => {
     if (ctx.self) return
     if (ctx.removed || !ctx.online || val == null) { retirer(ctx.userId); return }
     if (!valide(val)) return
     const ami = { nom: nettoyerNom(val.nom), couleur: val.couleur, regarde: hall.inventionProche(val.x, val.z)?.nom ?? null }
     hall.amis.maj(ctx.userId, { ...ami, x: val.x, z: val.z, rot: val.rot })
+    amiJoint() // la salle existe et les données passent bien entre nous
     const avant = visiteurs.get(ctx.userId)
     visiteurs.set(ctx.userId, ami)
     if (!avant) {
@@ -254,9 +262,8 @@ export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) 
   }, { replay: true })
   room.onPeerLeave(({ userId }) => retirer(userId))
   majListe()
-  hall.ouvrirDansNouvelOnglet(true) // fiches et salles à côté : on ne quitte pas la salle P2P
 
-  async function quitter() {
+  async function quitter({ echec = false } = {}) {
     if (!session) return
     session = null
     clearInterval(minuterie)
@@ -268,8 +275,10 @@ export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) 
     toucheT.remove()
     hall.amis.vider()
     hall.ouvrirDansNouvelOnglet(false)
-    history.replaceState(null, '', '/')
-    onQuitter()
+    if (!echec) { // après un échec, on garde ?salle=CODE pour pouvoir réessayer
+      history.replaceState(null, '', '/')
+      onQuitter()
+    }
     await room.leave()
   }
   const partir = () => room.leave()
@@ -278,5 +287,26 @@ export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) 
   session = { room, code, nom, visiteurs, quitter, moi: () => moi }
   // Outil de vérification : /?debug
   if (new URLSearchParams(location.search).has('debug')) window.__multi = { ...session, hall }
+
+  if (attendreAmi) {
+    // Rien n'apparaît tant que la salle n'est pas confirmée
+    groupe.hidden = true
+    chatEl.hidden = true
+    toucheT.hidden = true
+    try {
+      await new Promise((resolve, reject) => {
+        const minuteur = setTimeout(() => reject(new Error('introuvable')), delaiMs)
+        premierAmi.then(() => { clearTimeout(minuteur); resolve() })
+        signal?.addEventListener('abort', () => { clearTimeout(minuteur); reject(new Error('annule')) }, { once: true })
+      })
+    } catch (err) {
+      await quitter({ echec: true })
+      throw err
+    }
+    groupe.hidden = false
+    chatEl.hidden = false
+    toucheT.hidden = false
+  }
+  hall.ouvrirDansNouvelOnglet(true) // fiches et salles à côté : on ne quitte pas la salle P2P
   return session
 }

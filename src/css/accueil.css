@@ -178,6 +178,8 @@ body.jeu .hall canvas { cursor: crosshair; touch-action: none; }
 .dlg-choix legend { padding: 0 .3rem; color: var(--texte-doux); font-size: .85rem; }
 .dlg-choix label { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-weight: 400; cursor: pointer; }
 .dlg-choix input { accent-color: var(--or); width: 1.05rem; height: 1.05rem; }
+.dlg-statut { margin: .6rem 0 0; color: var(--or-clair); font-size: .88rem; }
+.dlg-statut:empty { display: none; }
 .dlg-erreur { min-height: 1.2em; margin: .6rem 0 0; color: #ff9b9b; font-size: .88rem; }
 .dlg-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
 .dlg-actions .btn:disabled { opacity: .7; cursor: progress; }

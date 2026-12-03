@@ -12,6 +12,8 @@ body.jeu .amis-labels { z-index: 29; }
 }
 .ami-label i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); }
 
+.groupe[hidden], .chat-amis[hidden] { display: none; }
+
 /* HUD de groupe : code de la salle, lien d'invitation, visiteurs connectés */
 .groupe {
   margin-top: 1rem; padding: .8rem 1rem; border-radius: 14px; max-width: 360px;

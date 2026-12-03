@@ -82,9 +82,11 @@ const champNom = document.getElementById('amis-nom')
 const champCode = document.getElementById('amis-code')
 const erreur = document.getElementById('amis-erreur')
 const btnOk = document.getElementById('amis-ok')
+const statut = document.getElementById('amis-statut')
 const nettoyerCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
 const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
 let enSalle = false
+let recherche = null // AbortController de la connexion en cours
 
 function choisirMode(mode) {
   form.elements.mode.value = mode
@@ -100,11 +102,14 @@ function ouvrirAmis(mode = 'creer', code = '') {
   choisirMode(mode)
   if (code) champCode.value = code
   erreur.textContent = ''
+  statut.textContent = ''
   if (!dlg.open) dlg.showModal()
   // Lien d'invitation : le code est déjà là, il ne manque que le prénom
   ;(mode === 'rejoindre' && code ? champNom : form.querySelector('input[name="mode"]:checked')).focus()
 }
 document.getElementById('amis-annuler').onclick = () => dlg.close()
+// Fermer la fenêtre (Annuler, Échap) pendant la recherche : on abandonne la connexion
+dlg.addEventListener('close', () => recherche?.abort())
 for (const a of document.querySelectorAll('[data-amis]')) {
   a.addEventListener('click', e => { e.preventDefault(); ouvrirAmis() })
 }
@@ -116,21 +121,34 @@ form.addEventListener('submit', async e => {
   const code = rejoindre ? nettoyerCode(champCode.value) : genCode()
   if (!nom) { erreur.textContent = 'Indiquez votre prénom.'; champNom.focus(); return }
   if (code.length < 4) { erreur.textContent = 'Le code de salle doit faire 4 à 6 lettres ou chiffres.'; champCode.focus(); return }
+  if (recherche) return // déjà en cours
   erreur.textContent = ''
   btnOk.disabled = true
-  btnOk.textContent = 'Connexion…'
+  btnOk.textContent = rejoindre ? 'Recherche de la salle…' : 'Connexion…'
+  recherche = new AbortController()
   try {
     const hall = await lancer3D()
-    const { rejoindreSalle } = await import('./multijoueur.js')
-    await rejoindreSalle({ code, nom, hall, inventions, onQuitter: () => { enSalle = false } })
+    const { rejoindreSalle, DELAI_RECHERCHE_MS } = await import('./multijoueur.js')
+    if (rejoindre) statut.textContent = `Recherche de la salle ${code} et connexion directe à vos amis… (jusqu'à ${DELAI_RECHERCHE_MS / 1000} s)`
+    // Rejoindre : on n'entre que si la salle existe (quelqu'un y est déjà) et que la connexion directe marche
+    await rejoindreSalle({ code, nom, hall, attendreAmi: rejoindre, signal: recherche.signal, onQuitter: () => { enSalle = false } })
     enSalle = true
+    recherche = null // la fermeture de la fenêtre ne doit plus rien annuler
     history.replaceState(null, '', `/?salle=${code}`) // recharger la page = rejoindre la même salle
     dlg.close()
     hall.entrerMusee() // visite libre directement (ZQSD/WASD)
   } catch (err) {
-    console.warn(err)
-    erreur.textContent = 'Connexion impossible : la 3D ou la connexion pair-à-pair est indisponible. Réessayez.'
+    statut.textContent = ''
+    if (err?.message === 'annule') return
+    if (err?.message === 'introuvable') {
+      erreur.textContent = `Aucune salle « ${code} » n'est ouverte en ce moment, ou vos amis ne sont pas joignables. Vérifiez le code, ou créez une nouvelle salle.`
+      champCode.focus()
+    } else {
+      console.warn(err)
+      erreur.textContent = 'Connexion impossible : la 3D ou la connexion pair-à-pair est indisponible. Réessayez.'
+    }
   } finally {
+    recherche = null
     btnOk.disabled = false
     choisirMode(form.elements.mode.value)
   }
