@@ -7,13 +7,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:reseau": "vite --host --mode reseau",
+    "preview:reseau": "vite preview --host --mode reseau"
   },
   "dependencies": {
     "three": "^0.187.0",
     "trystero": "^0.27.0"
   },
   "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "vite": "^8.4.1"
   }
 }

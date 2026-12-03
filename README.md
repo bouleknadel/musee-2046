@@ -11,6 +11,19 @@ npm run dev      # http://localhost:5173
 npm run build    # version de production dans dist/
 ```
 
+### Tester la visite entre amis sur deux PC du même réseau
+
+La connexion pair-à-pair exige une page sécurisée (https ou localhost) : `http://192.168.x.x` ne marche pas.
+
+```bash
+npm run dev:reseau       # https, accessible depuis le réseau local (ou : npm run build && npm run preview:reseau)
+```
+
+1. Vite affiche les adresses `Network: https://192.168.x.x:5173/` : ouvrez celle du Wi-Fi **sur les deux PC** (y compris celui qui lance le serveur, pour être sur la même adresse).
+2. Le certificat est auto-signé (créé en local, rien n'est envoyé) : le navigateur affiche un avertissement, cliquez sur « Paramètres avancés » puis « Continuer vers le site », une fois par PC.
+3. Si le pare-feu Windows le demande, autorisez Node.js sur les réseaux privés.
+4. PC 1 : « Visiter avec des amis » → Créer. PC 2 : Rejoindre avec le code (ou le lien d'invitation).
+
 ## Pages
 
 | Page | Fichier | Rôle |
@@ -41,7 +54,7 @@ Toutes les données sont dans **`public/data/inventions.json`**.
   - **pas de modération centrale** : personne ne peut exclure un visiteur ou supprimer un message. Une salle n'est connue que de ceux qui ont le code : ne partagez le lien qu'avec des amis ;
   - **rien n'est conservé après la visite** : pas d'historique du chat, pas de compte. Trystero utilise une identité éphémère (`identity: 'none'`, rien dans IndexedDB). Quand tout le monde a quitté la salle, elle n'existe plus ;
   - **l'adresse IP est visible des autres participants** : c'est le principe d'une connexion directe WebRTC. Les relais Nostr et les serveurs STUN publics utilisés par défaut par Trystero (Google, Cloudflare), qui aident à traverser les box, la voient aussi au moment de la mise en relation. Ces connexions n'ont lieu que si l'on crée ou rejoint une salle ;
-  - **il faut une page sécurisée (https ou localhost)** : Trystero chiffre la mise en relation avec `crypto.subtle`, que les navigateurs coupent en `http://`. Pour tester sur deux PC du même réseau, ouvrir le site en `http://192.168.x.x:5173` ne suffit pas : le 2e PC affiche alors un avertissement dans la fenêtre « Visiter avec des amis ». Utilisez la version en ligne (Netlify, en https) ou servez le site en https en local ;
+  - **il faut une page sécurisée (https ou localhost)** : Trystero chiffre la mise en relation avec `crypto.subtle`, que les navigateurs coupent en `http://`. Pour tester sur deux PC du même réseau, ouvrir le site en `http://192.168.x.x:5173` ne suffit pas : le 2e PC affiche alors un avertissement dans la fenêtre « Visiter avec des amis ». Utilisez la version en ligne (Netlify, en https) ou `npm run dev:reseau` (voir « Lancer le projet ») ;
   - 8 visiteurs maximum par salle (chaque navigateur est connecté à tous les autres) ; derrière certains réseaux d'entreprise très fermés, la connexion directe peut échouer, faute de serveur relais TURN.
 
 ### 🍃 EROOM (Numérique Essentiel)
