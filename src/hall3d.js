@@ -659,6 +659,56 @@ export function createHall({ container, labels, salles, inventions = [], animate
   addEventListener('resize', () => { resize(); demarrer() })
   resize()
 
+  // ——— Autres visiteurs (visite entre amis) : positions reçues en P2P, interpolées à l'affichage ———
+  // Les messages arrivent au plus 10 fois par seconde : on glisse en douceur vers la dernière position
+  // reçue au lieu de sauter d'un point à l'autre.
+  const amis = new Map() // id → { nom, couleur, x, z, rot (cible), cx, cz, crot (affiché) }
+  let yawJoueur = 0
+  function majAmis(dt) {
+    let bouge = false
+    const k = amorti(10, dt)
+    for (const a of amis.values()) {
+      const dx = a.x - a.cx, dz = a.z - a.cz
+      const dr = Math.atan2(Math.sin(a.rot - a.crot), Math.cos(a.rot - a.crot)) // par le plus court chemin
+      if (Math.abs(dx) + Math.abs(dz) + Math.abs(dr) > 1e-3) bouge = true
+      a.cx += dx * k
+      a.cz += dz * k
+      a.crot += dr * k
+    }
+    return bouge
+  }
+  const apiAmis = {
+    maj(id, { nom, couleur, x, z, rot }) {
+      const p = { x, z }
+      ramener(p) // position limitée aux zones du musée, quoi qu'envoie le pair
+      let a = amis.get(id)
+      if (!a) {
+        a = { cx: p.x, cz: p.z, crot: rot }
+        amis.set(id, a)
+      } else if (Math.hypot(p.x - a.cx, p.z - a.cz) > 8) {
+        a.cx = p.x // grand saut (retour au départ) : pas de glissade à travers les murs
+        a.cz = p.z
+      }
+      Object.assign(a, { nom, couleur, x: p.x, z: p.z, rot })
+      demarrer()
+    },
+    retirer(id) {
+      if (amis.delete(id)) demarrer()
+    },
+    vider() {
+      amis.clear()
+      demarrer()
+    }
+  }
+  function inventionProche(x, z) {
+    let best = null, bd = PORTEE
+    for (const so of expo.socles) {
+      const d = Math.hypot(x - so.x, z - so.z)
+      if (d < bd) { bd = d; best = so.inv }
+    }
+    return best
+  }
+
   const v = new THREE.Vector3()
   function updateLabels() {
     for (const { g, label } of portals) {
@@ -733,7 +783,11 @@ export function createHall({ container, labels, salles, inventions = [], animate
         camera.position.copy(pose.position)
         camera.quaternion.copy(pose.quaternion)
         camera.fov = fovCible
-        if (mode === 'jeu') controls.enabled = true
+        if (mode === 'jeu') {
+          controls.enabled = true
+          euler.setFromQuaternion(camera.quaternion)
+          yawJoueur = euler.y
+        }
       }
       camera.updateProjectionMatrix()
     }
@@ -746,6 +800,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
 
     tempsGlobe.value = t
     expo.tick(t, dt)
+    const amisBougent = majAmis(dt)
     for (const { g } of portals) {
       const u = g.userData
       u.uniforms.uTime.value = t
@@ -767,7 +822,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
 
     // Mouvement réduit : en orbite immobile, on arrête la boucle (rendu à la demande)
     const orbiteStable = Math.abs(theta - cur.theta) + Math.abs(phi - cur.phi) < 1e-4
-    if (!animate && mode === 'orbite' && !flying && !transition && !drag && orbiteStable) {
+    if (!animate && mode === 'orbite' && !flying && !transition && !drag && !amisBougent && orbiteStable) {
       renderer.setAnimationLoop(null)
       enBoucle = false
     }
@@ -807,6 +862,13 @@ export function createHall({ container, labels, salles, inventions = [], animate
   // Outils de vérification (draw calls, mémoire) : /?debug
   if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { renderer, scene, camera })
 
-  instance = { entrerMusee, quitterMusee }
+  instance = {
+    entrerMusee,
+    quitterMusee,
+    // Visite entre amis (src/multijoueur.js)
+    position: () => ({ x: joueur.x, z: joueur.z, rot: yawJoueur }),
+    inventionProche,
+    amis: apiAmis
+  }
   return instance
 }
