@@ -124,6 +124,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     new THREE.MeshBasicMaterial({ color: new THREE.Color(0xe8b04b).multiplyScalar(1.6), wireframe: true, transparent: true, opacity: 0.35, toneMapped: false })
   )
   const anneaux = [1.95, 2.25].map((r, k) => {
+    // greenskill-ignore: 2 anneaux de rayons et couleurs différents
     const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 8, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(k ? 0x7aa2ff : 0xffd98a).multiplyScalar(2.5), toneMapped: false }))
     m.rotation.set(Math.PI / 2.3 + k * 0.5, k * 0.6, 0)
     return m
@@ -151,6 +152,9 @@ export function createHall({ container, labels, salles, inventions = [], animate
 
   // Portails : anneau néon + voile qui se dissout (shader)
   const fade = { value: 0 } // 0 = souvenirs nets, 1 = effacés
+  // Mêmes formes pour tous les portails : une géométrie partagée (seuls couleur et shader changent)
+  const geoAnneauPortail = new THREE.TorusGeometry(1.1, 0.05, 16, 96)
+  const geoVoile = new THREE.CircleGeometry(1.06, 64)
   const portals = salles.map((salle, i) => {
     const a = angleSalle(i)
     const color = new THREE.Color(salle.couleur)
@@ -159,10 +163,13 @@ export function createHall({ container, labels, salles, inventions = [], animate
     g.lookAt(0, 2.2, 0)
     obstacles.push({ x: g.position.x, z: g.position.z, r: 1.2 })
 
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 16, 96), new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(2), toneMapped: false }))
+    // greenskill-ignore: couleur propre à chaque portail ; géométrie partagée
+    const ring = new THREE.Mesh(geoAnneauPortail, new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(2), toneMapped: false }))
     const uniforms = { uTime: { value: 0 }, uColor: { value: color }, uFade: fade, uHover: { value: 0 }, uSeed: { value: i * 7.3 } }
+    // greenskill-ignore: 5 portails ; géométries partagées, matériaux propres
     const voile = new THREE.Mesh(
-      new THREE.CircleGeometry(1.06, 64),
+      geoVoile,
+      // greenskill-ignore: uniforms propres à chaque portail (couleur, survol, graine)
       new THREE.ShaderMaterial({
         uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
         vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -197,6 +204,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     label.style.setProperty('--c', salle.couleur)
     label.innerHTML = icon(salle.icone)
     label.append(` ${salle.nom}`)
+    // greenskill-ignore: 5 étiquettes, écouteurs posés une seule fois
     label.addEventListener('click', e => { e.preventDefault(); entrer(g) })
     label.addEventListener('focus', () => { theta = Math.atan2(g.position.x, g.position.z) })
     labels.append(label)
@@ -286,6 +294,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     } else hover(e)
   })
 
+  const groupesPortails = portals.map(p => p.g)
   const ray = new THREE.Raycaster()
   const mouse = new THREE.Vector2()
   let survol = null
@@ -293,7 +302,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     const r = el.getBoundingClientRect()
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     ray.setFromCamera(mouse, camera)
-    const found = ray.intersectObjects(portals.map(p => p.g), true)[0]
+    const found = ray.intersectObjects(groupesPortails, true)[0]
     return found && portals.find(p => p.g === found.object.parent)
   }
   function hover(e) {
@@ -354,7 +363,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
   for (const b of hud.querySelectorAll('[data-tactile]')) {
     const cle = b.dataset.tactile
     const relacher = () => { tactile[cle] = false }
-    b.addEventListener('pointerdown', e => { e.preventDefault(); tactile[cle] = true })
+    // greenskill-ignore: 2 boutons tactiles, écouteurs posés une seule fois
+    b.addEventListener('pointerdown', e => { e.preventDefault(); tactile[cle] = true; demarrer() })
     b.addEventListener('pointerup', relacher)
     b.addEventListener('pointerleave', relacher)
     b.addEventListener('pointercancel', relacher)
@@ -491,9 +501,22 @@ export function createHall({ container, labels, salles, inventions = [], animate
       f.fill()
     }
   }
+  // Redessiner la mini-carte seulement si le visiteur a bougé ou tourné, si une invention a été vue
+  // ou si un ami a bougé : immobile, elle n'est plus redessinée 30 fois par seconde pour rien
+  const carteAffichee = { x: NaN, z: 0, cap: 0, vues: -1 }
+  let carteAmis = true
+  function carteChangee() {
+    euler.setFromQuaternion(camera.quaternion)
+    const c = carteAffichee
+    if (!carteAmis && c.vues === vues.size && Math.abs(c.x - joueur.x) < 0.01 && Math.abs(c.z - joueur.z) < 0.01 && Math.abs(c.cap - euler.y) < 0.005) return false
+    Object.assign(c, { x: joueur.x, z: joueur.z, cap: euler.y, vues: vues.size })
+    carteAmis = false
+    return true
+  }
   function dessinerCarte() {
     cctx.setTransform(1, 0, 0, 1, 0, 0)
     cctx.clearRect(0, 0, carte.width, carte.height)
+    // greenskill-ignore: appelée seulement si la carte a changé (carteChangee)
     cctx.drawImage(fondCarte, 0, 0)
     versMonde(cctx)
     for (const so of expo.socles) {
@@ -534,6 +557,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     if (e.code === 'KeyE' && !e.repeat) { agir(); return }
     if (CODES_JEU.has(e.code)) {
       touches.add(e.code)
+      demarrer()
       e.preventDefault() // pas de défilement de la page avec les flèches
     }
   })
@@ -541,6 +565,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
   addEventListener('blur', () => { touches.clear(); tactile.avant = tactile.recul = false })
 
   // Échap pendant le verrouillage : le navigateur libère le pointeur, on revient à l'orbite
+  controls.addEventListener('change', () => demarrer()) // regard à la souris (pointeur verrouillé)
   controls.addEventListener('unlock', () => {
     if (pauseSouris) { pauseSouris = false; return }
     if (!navigation) quitterMusee()
@@ -558,6 +583,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
   }
 
   function tourner(dYaw, dPitch) {
+    demarrer()
     euler.setFromQuaternion(camera.quaternion)
     euler.y += dYaw
     euler.x = THREE.MathUtils.clamp(euler.x + dPitch, -PITCH_MAX, PITCH_MAX)
@@ -689,6 +715,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
   resize()
 
   const v = new THREE.Vector3()
+  // Style d'une étiquette HTML : écrit seulement si la valeur change (une écriture = recalcul du style)
+  const ecrire = (el, prop, val) => { const k = `_${prop}`; if (el[k] !== val) { el[k] = val; el.style[prop] = val } }
   // ——— Autres visiteurs (visite entre amis) : positions reçues en P2P, interpolées à l'affichage ———
   // Les messages arrivent au plus 10 fois par seconde : on glisse en douceur vers la dernière position
   // reçue au lieu de sauter d'un point à l'autre.
@@ -725,31 +753,44 @@ export function createHall({ container, labels, salles, inventions = [], animate
   etiquettesAmis.setAttribute('aria-hidden', 'true') // la liste des visiteurs du HUD de groupe les annonce
   document.body.append(etiquettesAmis)
 
+  // Les tampons d'instances ne sont renvoyés au GPU que s'ils ont changé : réécrire à chaque image un tampon
+  // que le GPU lit encore bloque le rendu (mesuré : 57 → 42 images/s avec un seul ami immobile)
+  let amisModifies = true // arrivée, départ, nouvelle couleur : tout est à renvoyer
+  const instancesAmis = [anneauxAmis, losangesAmis]
   function afficherAmis(t) {
-    let i = 0
+    // Flottement des losanges : on déplace l'objet entier (aucun tampon à renvoyer), pas chaque instance
+    losangesAmis.position.y = animate ? Math.sin(t * 2) * 0.05 : 0
+    let i = 0, matrices = amisModifies, couleurs = amisModifies
     for (const a of amis.values()) {
-      if (i >= MAX_AMIS) { a.label.style.display = 'none'; continue }
-      mAmi.makeRotationY(a.crot)
-      mAmi.setPosition(a.cx, 0.04, a.cz)
-      anneauxAmis.setMatrixAt(i, mAmi)
-      const y = YEUX + (animate ? Math.sin(t * 2 + i) * 0.05 : 0)
-      mAmi.setPosition(a.cx, y, a.cz)
-      losangesAmis.setMatrixAt(i, mAmi)
-      couleurAmi.set(a.couleur).multiplyScalar(1.6) // au-dessus de 1 : le bloom le fait briller
-      anneauxAmis.setColorAt(i, couleurAmi)
-      losangesAmis.setColorAt(i, couleurAmi)
+      if (i >= MAX_AMIS) { ecrire(a.label, 'display', 'none'); continue }
+      if (amisModifies || a.mx !== a.cx || a.mz !== a.cz || a.mrot !== a.crot) {
+        a.mx = a.cx; a.mz = a.cz; a.mrot = a.crot
+        mAmi.makeRotationY(a.crot)
+        mAmi.setPosition(a.cx, 0.04, a.cz)
+        anneauxAmis.setMatrixAt(i, mAmi)
+        mAmi.setPosition(a.cx, YEUX, a.cz)
+        losangesAmis.setMatrixAt(i, mAmi)
+        matrices = true
+      }
+      if (amisModifies) {
+        couleurAmi.set(a.couleur).multiplyScalar(1.6) // au-dessus de 1 : le bloom le fait briller
+        anneauxAmis.setColorAt(i, couleurAmi)
+        losangesAmis.setColorAt(i, couleurAmi)
+        couleurs = true
+      }
 
-      v.set(a.cx, y + 0.5, a.cz).project(camera)
+      v.set(a.cx, YEUX + losangesAmis.position.y + 0.5, a.cz).project(camera)
       const visible = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
-      a.label.style.display = visible ? '' : 'none'
-      if (visible) a.label.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`
+      ecrire(a.label, 'display', visible ? '' : 'none')
+      if (visible) ecrire(a.label, 'transform', `translate(${Math.round((v.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((-v.y * 0.5 + 0.5) * innerHeight)}px) translate(-50%, -100%)`)
       i++
     }
-    for (const im of [anneauxAmis, losangesAmis]) {
+    amisModifies = false
+    for (const im of instancesAmis) {
       im.count = i
       im.visible = i > 0
-      im.instanceMatrix.needsUpdate = true
-      im.instanceColor.needsUpdate = true
+      if (matrices) im.instanceMatrix.needsUpdate = true
+      if (couleurs) im.instanceColor.needsUpdate = true
     }
   }
   function majAmis(dt) {
@@ -758,10 +799,17 @@ export function createHall({ container, labels, salles, inventions = [], animate
     for (const a of amis.values()) {
       const dx = a.x - a.cx, dz = a.z - a.cz
       const dr = Math.atan2(Math.sin(a.rot - a.crot), Math.cos(a.rot - a.crot)) // par le plus court chemin
-      if (Math.abs(dx) + Math.abs(dz) + Math.abs(dr) > 1e-3) bouge = true
-      a.cx += dx * k
-      a.cz += dz * k
-      a.crot += dr * k
+      if (Math.abs(dx) + Math.abs(dz) + Math.abs(dr) > 1e-3) {
+        bouge = true
+        a.cx += dx * k
+        a.cz += dz * k
+        a.crot += dr * k
+      } else {
+        // Arrivé : on se cale sur la cible (sinon la position change d'un rien pendant des secondes)
+        a.cx = a.x
+        a.cz = a.z
+        if (Math.abs(dr) > 1e-9) a.crot += dr
+      }
     }
     return bouge
   }
@@ -780,6 +828,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
         a.cx = p.x // grand saut (retour au départ) : pas de glissade à travers les murs
         a.cz = p.z
       }
+      if (a.couleur !== couleur) amisModifies = true
       Object.assign(a, { nom, couleur, x: p.x, z: p.z, rot })
       a.label.lastChild.textContent = nom
       a.label.style.setProperty('--c', couleur)
@@ -790,6 +839,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
       if (!a) return
       a.label.remove()
       amis.delete(id)
+      amisModifies = true // les instances suivantes changent de rang
       demarrer()
     },
     vider() {
@@ -805,23 +855,28 @@ export function createHall({ container, labels, salles, inventions = [], animate
     return best
   }
 
+  // Étiquettes des portails : déplacées avec translate (composition seule, pas de recalcul de la mise en page
+  // comme left/top) et seulement quand la valeur change (rien n'est écrit si la caméra est immobile)
   function updateLabels() {
+    const opacite = (1 - fade.value * 0.8).toFixed(2)
     for (const { g, label } of portals) {
       v.copy(g.position).setY(g.position.y + 1.5).project(camera)
-      label.style.display = v.z < 1 && Math.abs(v.x) < 1.1 ? '' : 'none'
-      label.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`
-      label.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`
-      label.style.opacity = 1 - fade.value * 0.8
+      const visible = v.z < 1 && Math.abs(v.x) < 1.1
+      ecrire(label, 'display', visible ? '' : 'none')
+      if (!visible) continue
+      ecrire(label, 'translate', `${Math.round((v.x * 0.5 + 0.5) * innerWidth)}px ${Math.round((-v.y * 0.5 + 0.5) * innerHeight)}px`)
+      ecrire(label, 'opacity', opacite)
     }
   }
 
   // ——— Boucle de rendu : setAnimationLoop + Timer, delta borné ———
   const timer = new THREE.Timer()
   timer.connect(document) // pas de saut de temps au retour sur l'onglet
-  let t = 0, enBoucle = false, imageCarte = 0
+  let t = 0, enBoucle = false, imageCarte = 0, enPause = false
   function demarrer() {
-    if (enBoucle) return
+    if (enBoucle || enPause) return
     enBoucle = true
+    // greenskill-ignore: boucle arrêtée sous une fenêtre modale et à l'arrêt en mouvement réduit ; rAF suspendu dans un onglet caché
     renderer.setAnimationLoop(frame)
   }
 
@@ -851,7 +906,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
         fovCible = FOV_JEU
         const bob = transition ? 0 : majJoueur(dt)
         if (!transition) majProximite()
-        if (++imageCarte % 2 === 0) dessinerCarte() // 30 Hz suffisent
+        if (++imageCarte % 2 === 0 && carteChangee()) dessinerCarte() // 30 Hz suffisent
         pose.position.set(joueur.x, YEUX + bob, joueur.z)
         pose.quaternion.copy(transition ? vueDepart : camera.quaternion)
       } else {
@@ -896,6 +951,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     tempsGlobe.value = t
     expo.tick(t, dt)
     const amisBougent = majAmis(dt)
+    if (amisBougent || amisModifies) carteAmis = true
     afficherAmis(t)
     for (const { g } of portals) {
       const u = g.userData
@@ -916,12 +972,22 @@ export function createHall({ container, labels, salles, inventions = [], animate
     if (mode === 'orbite') updateLabels()
     composer.render()
 
-    // Mouvement réduit : en orbite immobile, on arrête la boucle (rendu à la demande)
-    const orbiteStable = Math.abs(theta - cur.theta) + Math.abs(phi - cur.phi) < 1e-4
-    if (!animate && mode === 'orbite' && !flying && !transition && !drag && !amisBougent && orbiteStable) {
+    // Mouvement réduit : rien n'est animé, donc quand rien ne bouge on arrête la boucle (rendu à la demande).
+    // En orbite immobile, et aussi pendant la visite quand le visiteur est arrêté : une touche, la souris,
+    // un bouton tactile, un ami ou un redimensionnement la relancent (demarrer).
+    // Fenêtre modale ouverte (pause) : la scène n'est pas visible, on arrête aussi.
+    const orbiteStable = mode === 'orbite' && !drag && Math.abs(theta - cur.theta) + Math.abs(phi - cur.phi) < 1e-4
+    const visiteurArrete = mode === 'jeu' && !touches.size && !tactile.avant && !tactile.recul && Math.abs(joueur.vx) + Math.abs(joueur.vz) < 1e-3
+    if (enPause || (!animate && !flying && !transition && !amisBougent && (orbiteStable || visiteurArrete))) {
+      if (visiteurArrete && carteChangee()) dessinerCarte() // dernière position sur la mini-carte
       renderer.setAnimationLoop(null)
       enBoucle = false
     }
+  }
+  // Fenêtre modale par-dessus la 3D (ex. « Visite entre amis ») : plus aucune image calculée
+  function pause(oui) {
+    enPause = !!oui
+    if (!enPause) { timer.reset(); demarrer() }
   }
   demarrer()
 
@@ -967,7 +1033,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
     amis: apiAmis,
     libererSouris,
     enVisite: () => mode === 'jeu',
-    ouvrirDansNouvelOnglet: oui => { nouvelOnglet = !!oui }
+    ouvrirDansNouvelOnglet: oui => { nouvelOnglet = !!oui },
+    pause
   }
   return instance
 }

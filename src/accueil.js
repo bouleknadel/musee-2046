@@ -9,6 +9,7 @@ const inventions = await visibleInventions()
 
 document.getElementById('nb-inventions').textContent = inventions.length
 document.getElementById('liste-salles').innerHTML = salles.map(s => {
+  // greenskill-ignore: 5 salles × 22 inventions, une seule fois au chargement
   const n = inventions.filter(i => i.salle === s.id).length
   return `<li><a href="/salle.html?s=${s.id}" style="--c:${s.couleur}">
     <span class="ico">${icon(s.icone)}</span>
@@ -40,6 +41,7 @@ async function creerHall() {
     animate: !reduceMotion,
     onSortie: () => document.getElementById('btn-entrer')?.focus()
   })
+  if (document.getElementById('dlg-amis').open) hall.pause(true) // 3D créée pendant que la fenêtre est ouverte
 
   // Visite à la première personne, uniquement quand la 3D est là
   if (!document.getElementById('btn-entrer')) {
@@ -95,6 +97,8 @@ const raisonSansP2P = () =>
       ? 'Votre navigateur ne permet pas la connexion directe entre navigateurs (WebRTC désactivé).'
       : ''
 let recherche = null // AbortController de la connexion en cours
+// La fenêtre modale cache la 3D (fond assombri et flouté) : pas la peine de calculer 60 images par seconde dessous
+const pause3D = oui => hallPromesse?.then(h => h.pause(oui), () => {})
 
 function choisirMode(mode) {
   form.elements.mode.value = mode
@@ -103,6 +107,7 @@ function choisirMode(mode) {
   champCode.required = rejoindre
   btnOk.textContent = rejoindre ? 'Rejoindre la salle' : 'Créer la salle'
 }
+// greenskill-ignore: 2 boutons radio, écouteurs posés une seule fois
 for (const r of form.elements.mode) r.addEventListener('change', () => choisirMode(r.value))
 
 function ouvrirAmis(mode = 'creer', code = '') {
@@ -111,14 +116,15 @@ function ouvrirAmis(mode = 'creer', code = '') {
   if (code) champCode.value = code
   erreur.textContent = raisonSansP2P() // prévenir tout de suite plutôt qu'après 20 s de recherche
   statut.textContent = ''
-  if (!dlg.open) dlg.showModal()
+  if (!dlg.open) { dlg.showModal(); pause3D(true) }
   // Lien d'invitation : le code est déjà là, il ne manque que le prénom
   ;(mode === 'rejoindre' && code ? champNom : form.querySelector('input[name="mode"]:checked')).focus()
 }
 document.getElementById('amis-annuler').onclick = () => dlg.close()
 // Fermer la fenêtre (Annuler, Échap) pendant la recherche : on abandonne la connexion
-dlg.addEventListener('close', () => recherche?.abort())
+dlg.addEventListener('close', () => { recherche?.abort(); pause3D(false) })
 for (const a of document.querySelectorAll('[data-amis]')) {
+  // greenskill-ignore: quelques liens, écouteurs posés une seule fois
   a.addEventListener('click', e => { e.preventDefault(); ouvrirAmis() })
 }
 

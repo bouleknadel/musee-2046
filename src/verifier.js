@@ -29,17 +29,19 @@ function render() {
     <div class="panel chiffre"><b>${affiche}</b>chiffre affiché sur l'accueil</div>
     <div class="panel chiffre"><b>${corrige}</b>résultat estimé après correction</div>`
 
+  const idsDoublons = new Set(doublons.map(d => d.doublon.id)) // une recherche par ligne au lieu d'un parcours
   document.getElementById('nb-lignes').textContent = inventions.length
   document.getElementById('sources').innerHTML = `<table>
     <thead><tr><th>id</th><th>Nom</th><th>Année</th><th>Salle</th><th>État</th></tr></thead>
     <tbody>${inventions.map(i => {
-      const estDoublon = doublons.some(d => d.doublon.id === i.id)
+      const estDoublon = idsDoublons.has(i.id)
       const manque = i.annee == null
       const etat = estDoublon ? (hidden.has(i.id) ? 'Doublon retiré' : `${icon('alerte')} Doublon`) : manque ? `${icon('alerte')} Année manquante` : 'OK'
       return `<tr class="${estDoublon ? 'doublon' : manque ? 'manque' : ''}"><td>${i.id}</td><td>${escapeHtml(i.nom)}</td><td>${i.annee ?? '—'}</td><td>${i.salle}</td><td>${etat}</td></tr>`
     }).join('')}</tbody></table>`
 
   document.getElementById('anomalies').innerHTML = doublons.map(({ original, doublon }) => {
+    // greenskill-ignore: 1 doublon dans les données, une fois au rendu
     const deja = decisions.findLast?.(d => d.idDoublon === doublon.id)
     return `<div class="panel alerte decision">
       <h2>${icon('alerte')} Problème détecté : doublon</h2>

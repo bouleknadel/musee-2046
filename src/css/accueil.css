@@ -12,7 +12,7 @@ body.accueil {
 /* Étiquettes des portails, positionnées depuis la 3D */
 .labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 .portal-label {
-  position: absolute; transform: translate(-50%, -50%);
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
   pointer-events: auto;
   font: 600 .85rem var(--sans); color: var(--texte); text-decoration: none;
   padding: .35rem .8rem; border-radius: 999px;

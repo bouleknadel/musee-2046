@@ -209,6 +209,15 @@ function enseigne(salle) {
 
 // ——— Construction des ailes ———
 // angleSalle(i) : angle du portail i dans le plan du sol (x = cos, z = sin)
+// Une géométrie par forme, partagée par les inventions qui ont la même icône (au lieu d'une par invention :
+// moins de calculs de fusion au chargement et moins de tampons sur le GPU)
+const geometriesFormes = new Map()
+function forme(icone) {
+  const fabrique = FORMES[icone] || FORMES.etincelles
+  if (!geometriesFormes.has(fabrique)) geometriesFormes.set(fabrique, fabrique())
+  return geometriesFormes.get(fabrique)
+}
+
 export function construireExpo({ scene, salles, inventions, angleSalle, animate }) {
   const temps = { value: 0 }
   const ailes = []
@@ -277,12 +286,14 @@ export function construireExpo({ scene, salles, inventions, angleSalle, animate 
 
     // Enseigne de l'aile au-dessus de l'arche
     const [ex, ez] = monde(AILE_DEBUT, 0)
+    // greenskill-ignore: 5 enseignes, chacune sa texture : matériaux différents par nature
     const ens = new THREE.Sprite(new THREE.SpriteMaterial({ map: enseigne(salle), color: 0xd9d9d9, toneMapped: false }))
     ens.position.set(ex, HAUTEUR + 0.75, ez)
     ens.scale.set(3.2, 0.8, 1)
     scene.add(ens)
 
     const matObjet = materiauHolo({ temps, couleur: salle.couleur, rim: 0xffd98a })
+    // greenskill-ignore: 5 salles × 22 inventions, une seule fois au chargement
     const items = inventions.filter(inv => inv.salle === salle.id)
     const ecart = Math.min(2.6, 10.5 / Math.max(items.length - 1, 1))
     items.forEach((inv, k) => {
@@ -295,12 +306,14 @@ export function construireExpo({ scene, salles, inventions, angleSalle, animate 
       faisceauMesh.setColorAt(iSocle, couleur)
       iSocle++
 
-      const objet = new THREE.Mesh((FORMES[ICONE_INVENTION[inv.id]] || FORMES.etincelles)(), matObjet)
+      // greenskill-ignore: formes différentes ; géométrie partagée par forme (forme())
+      const objet = new THREE.Mesh(forme(ICONE_INVENTION[inv.id]), matObjet)
       objet.position.set(x, HAUT_OBJET, z)
       objet.rotation.y = k
       scene.add(objet)
       aTourner.push(objet)
 
+      // greenskill-ignore: un panneau = une texture de texte différente (atlas : voir greenskill/rapport-apres.md)
       const mat = new THREE.SpriteMaterial({ map: panneauInvention(inv, salle.couleur), color: 0xd9d9d9, toneMapped: false })
       const panneau = new THREE.Sprite(mat)
       panneau.position.set(x, HAUT_PANNEAU, z)

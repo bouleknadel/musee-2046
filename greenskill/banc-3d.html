@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banc de mesure GreenSkill — hall 3D</title>
+  <!-- Page de mesure, servie seulement par « npm run dev » (absente du build) : /greenskill/banc-3d.html?debug
+       Ajouter &reduit pour simuler prefers-reduced-motion. Lancer les mesures : bouton ou banc.tout() en console. -->
+  <link rel="stylesheet" href="/src/css/base.css">
+  <link rel="stylesheet" href="/src/css/accueil.css">
+  <link rel="stylesheet" href="/src/css/multijoueur.css">
+  <style>
+    #banc { position: fixed; left: 1rem; bottom: 1rem; z-index: 99; max-width: 46rem; background: rgba(3, 5, 12, .92);
+      color: #eef; border: 1px solid #e8b04b; border-radius: 10px; padding: .8rem 1rem; font: .8rem/1.4 ui-monospace, monospace; }
+    #banc pre { margin: .5rem 0 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body class="accueil">
+  <div id="hall" class="hall" aria-hidden="true"></div>
+  <div id="labels" class="labels"></div>
+  <section id="banc" aria-live="polite">
+    <button type="button" id="lancer">Lancer les mesures (≈ 25 s)</button>
+    <pre id="sortie">Prêt.</pre>
+  </section>
+  <script type="module" src="./banc-3d.js"></script>
+</body>
+</html>
