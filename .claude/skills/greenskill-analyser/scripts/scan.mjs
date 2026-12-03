@@ -175,8 +175,8 @@ function portéesAnimation(t, fns) {
 const REGLES = [
   { id: 'JS-02', motif: 'innerHTML += (reconstruit tout le contenu)', re: /\.innerHTML\s*\+=/g, gravite: { boucle: 'haute', animation: 'haute', partout: 'moyenne' }, conseil: 'construire le HTML une fois puis une seule écriture (ou DocumentFragment)' },
   { id: 'JS-02', motif: 'insertion DOM dans une boucle', re: /\.(appendChild|insertAdjacentHTML|insertBefore)\s*\(/g, ou: 'boucle', gravite: 'basse', conseil: 'regrouper : DocumentFragment ou replaceChildren(...) en une fois' },
-  { id: 'JS-01', motif: 'concaténation de chaîne dans une boucle', re: /[\w$\].]\s*\+=\s*(['"`]|String\(|[\w$.]+\.join\()/g, ou: 'boucle', gravite: 'moyenne', conseil: 'tableau + join(\'\') (ou map().join)' },
-  { id: 'JS-07', motif: 'fetch / await dans une boucle', re: /\b(fetch|axios\.\w+)\s*\(|\bawait\b/g, ou: 'boucle', gravite: 'haute', conseil: 'appel groupé, Promise.all ou cache' },
+  { id: 'JS-01', motif: 'concaténation de chaîne dans une boucle', re: /[\w$\].]\s*\+=\s*(['"`]|String\(|[\w$.]+\.join\()/g, exclu: /innerHTML\s*\+=/, ou: 'boucle', gravite: 'moyenne', conseil: 'tableau + join(\'\') (ou map().join)' },
+  { id: 'JS-07', motif: 'fetch / await dans une boucle', re: /\b(fetch|axios\.\w+)\s*\(|\bawait\b/g, ou: 'boucle', unParBoucle: true, gravite: 'haute', conseil: 'appel groupé, Promise.all ou cache' },
   { id: 'JS-06', motif: 'setInterval jamais arrêté', re: /\bsetInterval\s*\(/g, si: f => !/\bclearInterval\s*\(/.test(f.code), gravite: 'moyenne', conseil: 'garder l\'identifiant et appeler clearInterval quand le travail n\'est plus utile' },
   { id: 'JS-06', motif: 'setInterval très rapide (< 50 ms)', re: /\bsetInterval\s*\([^;]*?,\s*([0-4]?\d)\s*\)/g, gravite: 'moyenne', conseil: 'réduire la fréquence au strict besoin (ou requestAnimationFrame si c\'est de l\'affichage)' },
   { id: 'JS-05', motif: 'écouteur ajouté à chaque image', re: /\.addEventListener\s*\(/g, ou: 'animation', gravite: 'haute', conseil: 'ajouter l\'écouteur une seule fois, hors de la boucle de rendu' },
@@ -184,9 +184,9 @@ const REGLES = [
   { id: 'JS-08', motif: 'JSON.parse / stringify répété', re: /\bJSON\.(parse|stringify)\s*\(/g, ou: 'boucle|animation', gravite: 'moyenne', conseil: 'sortir de la boucle, garder le résultat en mémoire' },
   { id: 'JS-09', motif: 'recherche linéaire dans une boucle (O(n²))', re: /\.(find|findIndex|findLast|some|every|includes|indexOf|filter)\s*(\?\.)?\s*\(/g, ou: 'boucle', interne: true, gravite: 'basse', conseil: 'préparer un Set / une Map avant la boucle' },
   { id: 'JS-10', motif: 'import complet d\'une bibliothèque lourde', re: /\b(import\s+(\*\s+as\s+)?[\w$]+\s+from\s+|require\s*\(\s*)['"](lodash|moment|rxjs|jquery|date-fns|ramda|underscore)['"]/g, brut: true, gravite: 'moyenne', conseil: 'importer seulement les fonctions utiles (ou équivalent natif)' },
-  { id: 'JS-12', motif: 'ressource externe (police, CDN, script tiers)', re: /https?:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|ajax\.googleapis\.com|code\.jquery\.com|use\.typekit\.net|kit\.fontawesome\.com|www\.youtube\.com\/embed)[^\s'"`)]*/g, brut: true, gravite: 'haute', conseil: 'héberger localement (sous-ensemble) ou utiliser une police système' },
-  { id: 'JS-12', motif: 'script ou feuille de style externe', re: /<(script|link)\b[^>]*\b(src|href)\s*=\s*["']https?:\/\/[^"']+\.(js|css|woff2?|ttf)\b[^>]*>/gi, brut: true, types: ['html'], gravite: 'haute', conseil: 'servir le fichier depuis le site (et vérifier s\'il est vraiment utile)' },
-  { id: 'JS-12', motif: 'ressource externe dans le CSS', re: /(@import\s+(url\()?\s*['"]?https?:|url\(\s*['"]?https?:)[^)'"]*/g, brut: true, types: ['css'], gravite: 'haute', conseil: 'héberger localement' },
+  { id: 'JS-12', groupe: 'externe', motif: 'ressource externe (police, CDN, script tiers)', re: /https?:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|ajax\.googleapis\.com|code\.jquery\.com|use\.typekit\.net|kit\.fontawesome\.com|www\.youtube\.com\/embed)[^\s'"`)]*/g, brut: true, gravite: 'haute', conseil: 'héberger localement (sous-ensemble) ou utiliser une police système' },
+  { id: 'JS-12', groupe: 'externe', motif: 'script ou feuille de style externe', re: /<(script|link)\b[^>]*\b(src|href)\s*=\s*["']https?:\/\/[^"']+\.(js|css|woff2?|ttf)\b[^>]*>/gi, brut: true, types: ['html'], gravite: 'haute', conseil: 'servir le fichier depuis le site (et vérifier s\'il est vraiment utile)' },
+  { id: 'JS-12', groupe: 'externe', motif: 'ressource externe dans le CSS', re: /(@import\s+(url\()?\s*['"]?https?:|url\(\s*['"]?https?:)[^)'"]*/g, brut: true, types: ['css'], gravite: 'haute', conseil: 'héberger localement' },
   { id: 'JS-04', motif: 'left/top/width/height écrits à chaque image (mise en page)', re: /\.style\.(left|top|width|height|right|bottom)\s*=/g, ou: 'animation', gravite: 'moyenne', conseil: 'transform / translate (composition seule) et n\'écrire que si la valeur change' },
   { id: 'JS-03', motif: 'lecture de mise en page à chaque image', re: /\.(getBoundingClientRect|offsetWidth|offsetHeight|offsetTop|offsetLeft|clientWidth|clientHeight|scrollHeight)\b|getComputedStyle\s*\(/g, ou: 'animation', gravite: 'moyenne', conseil: 'lire une fois (ou à resize) et garder la valeur ; ne pas alterner lecture/écriture' },
   { id: '3D-01', motif: 'géométrie/matériau créé dans une boucle', re: /\bnew\s+(THREE\.)?\w*(Geometry|Material)\s*\(/g, ou: 'boucle', gravite: 'moyenne', conseil: 'créer une fois et partager entre les objets identiques' },
@@ -229,7 +229,7 @@ function analyser(fichier, projet) {
   const dans = (portees, idx, strict) => portees.find(([a, b]) => (strict ? idx > a : idx >= a) && idx <= b)
   const f = { code: type === 'code' || type === 'html' ? code : brut }
   const res = []
-  const vusParFichier = new Set(), vusParBoucle = new Set()
+  const vusParFichier = new Set(), vusParBoucle = new Set(), vusParLigne = new Set()
 
   for (const r of REGLES) {
     if (r.types ? !r.types.includes(type) : type === 'css') continue
@@ -237,7 +237,9 @@ function analyser(fichier, projet) {
     const texte = r.brut ? brut : code
     for (const m of texte.matchAll(r.re)) {
       const idx = m.index
+      if (r.exclu?.test(texte.slice(Math.max(0, idx - 20), idx + m[0].length))) continue
       let contexte = 'partout'
+      if (!r.ou && typeof r.gravite === 'object') contexte = dans(anim, idx) ? 'animation' : dans(lb, idx) ? 'boucle' : 'partout'
       if (r.ou) {
         const enAnim = r.ou.includes('animation') && dans(anim, idx)
         // « interne » : la recherche doit être DANS une autre boucle, pas être la boucle elle-même
@@ -250,9 +252,12 @@ function analyser(fichier, projet) {
       if (r.unParFichier) { const cle = r.id + r.motif; if (vusParFichier.has(cle)) continue; vusParFichier.add(cle) }
       const gravite = typeof r.gravite === 'string' ? r.gravite : r.gravite[contexte] ?? r.gravite.partout
       const ligne = ligneDe(idx)
+      const cleLigne = `${r.id}${r.groupe ?? r.motif}${ligne}`
+      if (vusParLigne.has(cleLigne)) continue
+      vusParLigne.add(cleLigne)
       const ignore = [lignesBrutes[ligne - 1], lignesBrutes[ligne - 2] ?? ''].find(l => /greenskill-ignore/.test(l))
       res.push({
-        fichier: relatif, ligne, id: r.id, motif: r.motif + (contexte === 'animation' ? ' [à chaque image]' : ''),
+        fichier: relatif, ligne, id: r.id, motif: r.motif + (contexte === 'animation' && !r.ou?.includes('animation') ? ' [à chaque image]' : contexte === 'boucle' && !r.ou ? ' [dans une boucle]' : ''),
         gravite, conseil: r.conseil, reference: ref(r.id),
         ignore: !!ignore, raison: ignore ? ignore.replace(/^.*greenskill-ignore:?\s*/, '').replace(/\s*(\*\/|-->)\s*$/, '').trim() : undefined
       })
@@ -272,27 +277,30 @@ const actifs = tous.filter(r => !r.ignore)
 const justifies = tous.filter(r => r.ignore)
 const compte = liste => ({ haute: liste.filter(r => r.gravite === 'haute').length, moyenne: liste.filter(r => r.gravite === 'moyenne').length, basse: liste.filter(r => r.gravite === 'basse').length })
 const parGravite = compte(actifs)
-const score = Math.max(0, 100 - Object.entries(parGravite).reduce((s, [g, n]) => s + PENALITE[g] * n, 0))
+const noter = c => Math.max(0, 100 - Object.entries(c).reduce((s, [g, n]) => s + PENALITE[g] * n, 0))
+const score = noter(parGravite)
+const scoreBrut = noter(compte(tous)) // sans tenir compte des « greenskill-ignore » : pour la transparence
 
 if (enJson) {
-  console.log(JSON.stringify({ cible: relative(process.cwd(), cible) || '.', fichiers: fichiers.length, score, parGravite, justifies: justifies.length, resultats: tous }, null, 2))
+  console.log(JSON.stringify({ cible: relative(process.cwd(), cible) || '.', fichiers: fichiers.length, score, scoreBrut, parGravite, justifies: justifies.length, resultats: tous }, null, 2))
 } else {
   const couleur = process.stdout.isTTY ? { haute: '\x1b[31m', moyenne: '\x1b[33m', basse: '\x1b[36m', fin: '\x1b[0m', gras: '\x1b[1m' } : { haute: '', moyenne: '', basse: '', fin: '', gras: '' }
   const coupe = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s).padEnd(n)
+  const coupeGauche = (s, n) => (s.length > n ? '…' + s.slice(s.length - n + 1) : s).padEnd(n)
   const affiches = tout ? tous : actifs
   console.log(`\n${couleur.gras}GreenSkill — scan de ${relative(process.cwd(), cible) || '.'}${couleur.fin} (${fichiers.length} fichiers)\n`)
   if (!affiches.length) console.log('Aucun motif détecté.\n')
   else {
-    const L = { pos: 30, grav: 8, motif: 50, conseil: 58 }
+    const L = { pos: 34, grav: 8, motif: 50, conseil: 58 }
     console.log(`${'Fichier:ligne'.padEnd(L.pos)} ${'Gravité'.padEnd(L.grav)} ${'Motif'.padEnd(L.motif)} ${'Conseil'.padEnd(L.conseil)} Réf.`)
     console.log('-'.repeat(L.pos + L.grav + L.motif + L.conseil + 12))
     for (const r of affiches) {
       const g = couleur[r.gravite] + coupe(r.gravite, L.grav) + couleur.fin
-      console.log(`${coupe(`${r.fichier}:${r.ligne}`, L.pos)} ${g} ${coupe((r.ignore ? '(justifié) ' : '') + r.motif, L.motif)} ${coupe(r.conseil, L.conseil)} ${r.id}`)
+      console.log(`${coupeGauche(`${r.fichier}:${r.ligne}`, L.pos)} ${g} ${coupe((r.ignore ? '(justifié) ' : '') + r.motif, L.motif)} ${coupe(r.conseil, L.conseil)} ${r.id}`)
     }
   }
   console.log(`\nProblèmes : haute ${parGravite.haute} · moyenne ${parGravite.moyenne} · basse ${parGravite.basse}` +
     (justifies.length ? ` (+ ${justifies.length} faux positif(s) justifié(s) par « greenskill-ignore », non comptés${tout ? '' : ' ; --tout pour les voir'})` : ''))
-  console.log(`${couleur.gras}Score GreenSkill : ${score}/100${couleur.fin}  (100 − 10 × haute − 4 × moyenne − 1 × basse)`)
+  console.log(`${couleur.gras}Score GreenSkill : ${score}/100${couleur.fin}  (100 − 10 × haute − 4 × moyenne − 1 × basse)` + (justifies.length ? ` · score brut sans tri : ${scoreBrut}/100` : ''))
   console.log('Rappel : ce sont des candidats à confirmer à la lecture (fréquence réelle, intention). Détails : references/<catalogue> › <Réf.>\n')
 }
