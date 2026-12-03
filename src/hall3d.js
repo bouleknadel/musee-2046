@@ -20,7 +20,14 @@ const NOISE = /* glsl */`
   float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.0; a *= 0.5; } return v; }
 `
 
+// Valeurs de départ, restaurées au retour en arrière après l'entrée dans un portail
+const FOV = 55
+const BLOOM = 0.55
+let dejaCree = false
+
 export function createHall({ container, labels, salles, animate = true }) {
+  if (dejaCree) return // un seul hall (un seul canvas WebGL) par page
+  dejaCree = true
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -36,7 +43,7 @@ export function createHall({ container, labels, salles, animate = true }) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.25
 
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100)
   const target = new THREE.Vector3(0, 1.8, 0)
 
   scene.add(new THREE.HemisphereLight(0x8090ff, 0x100818, 0.6))
@@ -202,7 +209,7 @@ export function createHall({ container, labels, salles, animate = true }) {
   // Post-traitement : bloom (effet néon)
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera))
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 0.9)
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.45, 0.9)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
 
@@ -280,7 +287,7 @@ export function createHall({ container, labels, salles, animate = true }) {
     }
   }
 
-  let prev = performance.now(), t = 0
+  let prev = performance.now(), t = 0, rafId = 0
   function frame() {
     const now = performance.now()
     const dt = Math.min((now - prev) / 1000, 0.05)
@@ -292,9 +299,9 @@ export function createHall({ container, labels, salles, animate = true }) {
       const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
       camera.position.lerpVectors(flying.from, flying.to, e)
       camera.lookAt(flying.look)
-      camera.fov = 55 + 35 * e
+      camera.fov = FOV + 35 * e
       camera.updateProjectionMatrix()
-      bloom.strength = 0.55 + 2 * e
+      bloom.strength = BLOOM + 2 * e
       if (k === 1) { location.href = flying.url; return }
     } else {
       if (animate && !drag) theta += dt * 0.06
@@ -331,8 +338,28 @@ export function createHall({ container, labels, salles, animate = true }) {
     }
     updateLabels()
     composer.render()
-    if (animate || flying) requestAnimationFrame(frame)
+    if (animate || flying) rafId = requestAnimationFrame(frame)
   }
   frame()
+
+  // Retour en arrière restauré depuis le bfcache : la page est figée telle qu'on l'a quittée
+  // (plongée dans un portail finie, boucle arrêtée, fondu noir affiché). On remet le hall en état.
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return
+    flying = null
+    // Voile noir retiré sans transition, pour que le hall réapparaisse tout de suite
+    voileNoir.style.transition = 'none'
+    voileNoir.classList.remove('on')
+    void voileNoir.offsetWidth
+    voileNoir.style.transition = ''
+    camera.fov = FOV
+    camera.updateProjectionMatrix()
+    bloom.strength = BLOOM
+    // Le temps passé ailleurs ne compte pas comme inactivité : les portails restent nets
+    lastActivity = prev = performance.now()
+    fade.value = 0
+    cancelAnimationFrame(rafId) // évite deux boucles si l'animation tournait encore
+    rafId = requestAnimationFrame(frame)
+  })
   if (!animate) addEventListener('pointermove', () => drag && frame())
 }

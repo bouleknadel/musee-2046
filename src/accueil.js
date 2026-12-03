@@ -1,5 +1,5 @@
-import { loadData, visibleInventions } from './data.js'
-import { initEroom, isFirstPage } from './eroom.js'
+import { loadData, visibleInventions, qs } from './data.js'
+import { initEroom, isFirstPage, estRetourArriere } from './eroom.js'
 import { icon } from './icons.js'
 
 initEroom()
@@ -15,12 +15,18 @@ document.getElementById('liste-salles').innerHTML = salles.map(s => {
     <span>${s.nom}<small>${n} inventions · ${s.accroche}</small></span></a></li>`
 }).join('')
 
-// EROOM : la 3D n'est chargée que si l'accueil est la 1re page de la visite.
-// En revenant à l'accueil, on affiche la version sobre pour que la page reste plus légère.
+// EROOM : la 3D n'est chargée que si l'accueil est la 1re page de la visite,
+// ou si on y revient par le bouton Retour (les fichiers 3D sont alors déjà en cache).
+// En revenant à l'accueil par un lien, on affiche la version sobre pour que la page reste plus légère.
+// ?sobre = le visiteur a demandé la version simple.
 const info = document.getElementById('mode-info')
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+const economie = navigator.connection?.saveData || qs.has('sobre')
 
+let hallLance = false
 async function lancer3D() {
+  if (hallLance) return // jamais deux halls (deux canvas) sur la même page
+  hallLance = true
   document.body.classList.remove('sobre')
   const { createHall } = await import('./hall3d.js')
   createHall({
@@ -31,10 +37,11 @@ async function lancer3D() {
   })
   info.hidden = false
   info.innerHTML = `<button type="button" id="btn-sobre">Passer en version simple (sans 3D)</button>`
-  document.getElementById('btn-sobre').onclick = () => location.reload()
+  // Pas de reload : un rechargement démarre une nouvelle visite, donc relancerait la 3D
+  document.getElementById('btn-sobre').onclick = () => { location.href = '/?sobre' }
 }
 
-if (isFirstPage() && !navigator.connection?.saveData) {
+if ((isFirstPage() || estRetourArriere()) && !economie) {
   lancer3D()
 } else {
   document.body.classList.add('sobre')
@@ -43,3 +50,9 @@ if (isFirstPage() && !navigator.connection?.saveData) {
     <button type="button" id="btn-3d">Revoir la 3D</button>`
   document.getElementById('btn-3d').onclick = lancer3D
 }
+
+// Retour sur l'accueil restauré depuis le cache retour/avance (bfcache) : on réaffiche la 3D.
+// Si elle tournait déjà, hall3d.js la relance lui-même.
+addEventListener('pageshow', e => {
+  if (e.persisted && !economie) lancer3D()
+})
