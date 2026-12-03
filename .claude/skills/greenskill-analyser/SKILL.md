@@ -26,6 +26,7 @@ comme une estimation.
 node .claude/skills/greenskill-analyser/scripts/scan.mjs <dossier-ou-fichier>          # tableau lisible
 node .claude/skills/greenskill-analyser/scripts/scan.mjs <dossier-ou-fichier> --json   # pour un rapport
 ```
+(Skill installé pour l'utilisateur : `~/.claude/skills/greenskill-analyser/scripts/scan.mjs`.)
 Le scan ne modifie **jamais** de fichier. Il signale des **candidats** (expressions régulières + portée des boucles) :
 chaque résultat doit être confirmé à la lecture. Un faux positif vérifié peut être marqué dans le code par
 `// greenskill-ignore: <raison>` sur la ligne ou la ligne au-dessus ; il est alors compté à part (« justifiés »).

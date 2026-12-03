@@ -69,7 +69,8 @@ Toutes les données sont dans **`public/data/inventions.json`**.
 - L'utilisateur accepte la correction ou laisse l'anomalie à vérifier, avec un motif. L'historique est consultable sur `/verifier.html`.
 
 ### 🌿 GreenSkill (Salvia)
-- Le skill est dans le dossier [`greenskill/`](greenskill/). *(à faire)*
+- Skill Claude `greenskill-analyser` : scan automatique sans dépendance, catalogues de motifs (JS/web, Three.js, réseau/P2P, C#/Python/Java/SQL), corrections AVANT/APRÈS et gain mesuré. Installé dans `.claude/skills/`, livré dans [`greenskill/`](greenskill/).
+- Appliqué au musée : score 50 → 63/100 brut (76 → 96/100 après tri des faux positifs). En plus, avec un ami à l'écran, on passe de 39-45 à 55 images/s, et la 3D s'arrête sous la fenêtre « Visite entre amis » et au repos en mouvement réduit. Voir [`greenskill/rapport-apres.md`](greenskill/rapport-apres.md).
 
 ### 🔒 Conforme by design (IUT Bayonne)
 - Aucun cookie, aucune ressource tierce (polices, CDN, vidéos). *(à compléter : Umami, boutons de partage, PDF)*
