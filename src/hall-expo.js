@@ -65,6 +65,7 @@ const AILE_DEMI = 3.1                    // demi-largeur intérieure
 const HAUTEUR = 4.4
 // Zone de marche dans l'aile (le visiteur fait 0,35 m de rayon)
 export const MARCHE_AILE = { u0: 14, u1: AILE_FIN - 0.5, demi: AILE_DEMI - 0.5 }
+export const AILE = { debut: AILE_DEBUT, fin: AILE_FIN, demi: AILE_DEMI } // pour la mini-carte
 const HAUT_SOCLE = 1.0
 const HAUT_OBJET = 1.6
 const HAUT_PANNEAU = 2.6

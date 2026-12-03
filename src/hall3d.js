@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js'
 import { icon } from './icons.js'
-import { NOISE, materiauHolo, construireExpo, MARCHE_AILE } from './hall-expo.js'
+import { NOISE, materiauHolo, construireExpo, MARCHE_AILE, AILE, RAYON_MUR } from './hall-expo.js'
 
 // Valeurs de départ, restaurées au retour en arrière après l'entrée dans un portail
 const FOV = 55
@@ -26,6 +26,8 @@ const ACCEL = 10               // taux d'accélération (lissage exponentiel)
 const FREIN = 8                // taux d'amortissement à l'arrêt
 const TOURNE = 1.9             // rotation au clavier (rad/s)
 const PITCH_MAX = THREE.MathUtils.degToRad(80)
+const PORTEE = 2.5             // distance d'interaction avec un socle ou un portail
+const TAILLE_CARTE = 168       // mini-carte (px CSS)
 const DEPART = new THREE.Vector3(0, YEUX, 12) // entrée du hall, face au globe
 const CODES_JEU = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
@@ -324,6 +326,21 @@ export function createHall({ container, labels, salles, inventions = [], animate
   hud.innerHTML = `
     <div class="jeu-viseur" aria-hidden="true"></div>
     <button type="button" class="btn btn-ghost jeu-quitter">${icon('flecheGauche')} Quitter la visite <kbd>Échap</kbd></button>
+    <div class="jeu-carte">
+      <canvas role="img" aria-label="Mini-carte du musée avec votre position"></canvas>
+      <p class="jeu-lieu">Hall central</p>
+    </div>
+    <aside class="jeu-objet" aria-live="polite" hidden></aside>
+    <div class="jeu-mission" aria-live="polite">
+      <p class="jeu-mission-titre"><strong>Mission :</strong> découvrir les ${salles.length} salles</p>
+      <p class="jeu-score"></p>
+    </div>
+    <p class="jeu-touches">
+      <span><kbd>ZQSD</kbd> / <kbd>WASD</kbd> Se déplacer</span> ·
+      <span><kbd aria-label="Flèche gauche">${icon('flecheGauche')}</kbd> <kbd aria-label="Flèche droite">${icon('flecheDroite')}</kbd> Tourner</span> ·
+      <span><kbd>Souris</kbd> Regarder</span> · <span><kbd>E</kbd> Interagir</span> · <span><kbd>Échap</kbd> Quitter</span>
+    </p>
+    <p class="jeu-touches-tactile">Glissez pour regarder · boutons pour avancer et reculer</p>
     <div class="jeu-tactile">
       <button type="button" class="btn btn-ghost" data-tactile="avant" aria-label="Avancer">${icon('flecheDroite')}</button>
       <button type="button" class="btn btn-ghost" data-tactile="recul" aria-label="Reculer">${icon('flecheGauche')}</button>
@@ -340,9 +357,160 @@ export function createHall({ container, labels, salles, inventions = [], animate
     b.addEventListener('contextmenu', e => e.preventDefault()) // appui long sur mobile
   }
 
+  // ——— Objet à proximité : panneau « Objet historique », E pour interagir ———
+  const panneau = hud.querySelector('.jeu-objet')
+  let proche = null
+  const noeud = (tag, cls, texte) => {
+    const n = document.createElement(tag)
+    if (cls) n.className = cls
+    if (texte != null) n.textContent = texte // texte des données : jamais interprété comme HTML
+    return n
+  }
+  function afficherPanneau(c) {
+    if (!c) { panneau.hidden = true; panneau.replaceChildren(); return }
+    let action, lien, href
+    const contenu = []
+    if (c.type === 'invention') {
+      const inv = c.inv
+      const type = noeud('p', 'jeu-objet-type', 'Objet historique')
+      if (inv.type === 'futur') type.append(' ', noeud('span', 'badge-futur', 'souvenir du futur'))
+      contenu.push(type, noeud('h2', null, inv.nom), noeud('p', 'jeu-objet-meta', `${inv.annee ?? 'Date inconnue'} · ${inv.auteurs}`), noeud('p', null, inv.resume))
+      action = 'Appuyez sur E pour voir la fiche'
+      lien = 'Voir la fiche'
+      href = `/fiche.html?id=${encodeURIComponent(inv.id)}`
+    } else {
+      contenu.push(noeud('p', 'jeu-objet-type', 'Portail'), noeud('h2', null, `Salle ${c.salle.nom}`), noeud('p', null, c.salle.accroche))
+      action = 'Appuyez sur E pour entrer dans la salle'
+      lien = 'Entrer dans la salle'
+      href = `/salle.html?s=${encodeURIComponent(c.salle.id)}`
+    }
+    const act = noeud('p', 'jeu-action')
+    act.append(noeud('kbd', null, 'E'), ` ${action}`)
+    const a = noeud('a', 'btn', `${lien} `)
+    a.href = href
+    a.insertAdjacentHTML('beforeend', icon('flecheDroite'))
+    a.addEventListener('click', e => { e.preventDefault(); agir() })
+    panneau.replaceChildren(...contenu, act, a)
+    panneau.hidden = false
+  }
+  function agir() {
+    if (!proche || flying) return
+    if (proche.type === 'portail') { entrer(proche.g); return }
+    navigation = true
+    location.href = `/fiche.html?id=${encodeURIComponent(proche.inv.id)}`
+  }
+
+  // ——— Mission : découvrir les salles (aucune donnée enregistrée) ———
+  const vues = new Set(), decouvertes = new Set()
+  const scoreEl = hud.querySelector('.jeu-score'), lieuEl = hud.querySelector('.jeu-lieu')
+  let lieu = 'Hall central', missionFinie = false
+  function majMission() {
+    if (decouvertes.size === salles.length && !missionFinie) {
+      missionFinie = true
+      hud.querySelector('.jeu-mission').classList.add('ok')
+      hud.querySelector('.jeu-mission-titre').innerHTML = `<strong>Mission accomplie :</strong> les ${salles.length} salles sont découvertes !`
+    }
+    scoreEl.textContent = `${decouvertes.size}/${salles.length} salles · ${vues.size}/${expo.socles.length} inventions vues`
+  }
+  majMission()
+
+  function majProximite() {
+    let best = null, bd = PORTEE
+    for (const so of expo.socles) {
+      const d = Math.hypot(joueur.x - so.x, joueur.z - so.z)
+      if (d < bd) { bd = d; best = { type: 'invention', cle: `i:${so.inv.id}`, inv: so.inv } }
+    }
+    for (const { g } of portals) {
+      const d = Math.hypot(joueur.x - g.position.x, joueur.z - g.position.z)
+      if (d < bd) { bd = d; best = { type: 'portail', cle: `p:${g.userData.salle.id}`, salle: g.userData.salle, g } }
+    }
+    if (best?.cle !== proche?.cle) {
+      proche = best
+      afficherPanneau(best)
+      if (best?.type === 'invention' && !vues.has(best.inv.id)) { vues.add(best.inv.id); majMission() }
+    }
+    // Où suis-je ? (affiché sous la mini-carte ; une aile visitée compte pour la mission)
+    let ici = 'Hall central'
+    for (const w of expo.ailes) {
+      const [u, v] = local(w, joueur.x, joueur.z)
+      if (u > AILE.debut && Math.abs(v) < AILE.demi) {
+        ici = `Aile ${w.salle.nom}`
+        if (!decouvertes.has(w.salle.id)) { decouvertes.add(w.salle.id); majMission() }
+      }
+    }
+    if (ici !== lieu) { lieu = ici; lieuEl.textContent = ici }
+  }
+
+  // ——— Mini-carte : fond dessiné une fois, puis position et inventions vues ———
+  const carte = hud.querySelector('.jeu-carte canvas')
+  const dprCarte = Math.min(devicePixelRatio, 2)
+  carte.width = carte.height = TAILLE_CARTE * dprCarte
+  carte.style.width = carte.style.height = `${TAILLE_CARTE}px`
+  const cctx = carte.getContext('2d')
+  const echelle = (TAILLE_CARTE / 2 - 6) / (AILE.fin + 0.5) // px par mètre
+  const versMonde = c => c.setTransform(dprCarte * echelle, 0, 0, dprCarte * echelle, carte.width / 2, carte.height / 2)
+  const fondCarte = document.createElement('canvas')
+  fondCarte.width = fondCarte.height = carte.width
+  {
+    const f = fondCarte.getContext('2d')
+    versMonde(f)
+    f.lineWidth = 1.5 / echelle
+    for (const w of expo.ailes) {
+      f.save()
+      f.rotate(Math.atan2(w.sa, w.ca))
+      f.fillStyle = '#0e1530'
+      f.strokeStyle = w.salle.couleur
+      f.fillRect(AILE.debut - 1.5, -AILE.demi, AILE.fin - AILE.debut + 1.5, AILE.demi * 2)
+      f.strokeRect(AILE.debut - 1.5, -AILE.demi, AILE.fin - AILE.debut + 1.5, AILE.demi * 2)
+      f.restore()
+    }
+    f.beginPath()
+    f.arc(0, 0, RAYON_MUR, 0, Math.PI * 2)
+    f.fillStyle = '#0e1530'
+    f.fill()
+    f.strokeStyle = '#e8b04b'
+    f.stroke()
+    f.beginPath()
+    f.arc(0, 0, 1.8, 0, Math.PI * 2)
+    f.stroke()
+    for (const { g } of portals) {
+      f.beginPath()
+      f.arc(g.position.x, g.position.z, 0.9, 0, Math.PI * 2)
+      f.fillStyle = g.userData.salle.couleur
+      f.fill()
+    }
+  }
+  function dessinerCarte() {
+    cctx.setTransform(1, 0, 0, 1, 0, 0)
+    cctx.clearRect(0, 0, carte.width, carte.height)
+    cctx.drawImage(fondCarte, 0, 0)
+    versMonde(cctx)
+    for (const so of expo.socles) {
+      cctx.beginPath()
+      cctx.arc(so.x, so.z, 0.6, 0, Math.PI * 2)
+      cctx.fillStyle = vues.has(so.inv.id) ? so.salle.couleur : 'rgba(169, 177, 201, .35)'
+      cctx.fill()
+    }
+    euler.setFromQuaternion(camera.quaternion)
+    cctx.translate(joueur.x, joueur.z)
+    cctx.beginPath()
+    cctx.arc(0, 0, 3.6, 0, Math.PI * 2)
+    cctx.fillStyle = 'rgba(255, 217, 138, .22)' // halo autour du visiteur
+    cctx.fill()
+    cctx.rotate(-euler.y) // la flèche pointe dans la direction du regard
+    cctx.beginPath()
+    cctx.moveTo(0, -3); cctx.lineTo(2, 2.2); cctx.lineTo(0, 1.2); cctx.lineTo(-2, 2.2); cctx.closePath()
+    cctx.fillStyle = '#ffd98a'
+    cctx.strokeStyle = '#070b18'
+    cctx.lineWidth = 0.6
+    cctx.fill()
+    cctx.stroke()
+  }
+
   addEventListener('keydown', e => {
     if (mode !== 'jeu') return
     if (e.code === 'Escape') { quitterMusee(); return }
+    if (e.code === 'KeyE' && !e.repeat) { agir(); return }
     if (CODES_JEU.has(e.code)) {
       touches.add(e.code)
       e.preventDefault() // pas de défilement de la page avec les flèches
@@ -379,6 +547,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
     mode = 'jeu'
     joueur.x = DEPART.x; joueur.z = DEPART.z; joueur.vx = joueur.vz = 0; joueur.pas = 0
     touches.clear()
+    proche = null
+    afficherPanneau(null)
     controls.enabled = false // pas de souris pendant la transition
     lancerTransition(1200)
     document.body.classList.add('jeu')
@@ -390,21 +560,22 @@ export function createHall({ container, labels, salles, inventions = [], animate
     demarrer()
   }
 
-  function quitterMusee({ immediat = false } = {}) {
+  function quitterMusee() {
     if (mode !== 'jeu') return
     mode = 'orbite'
     touches.clear()
     tactile.avant = tactile.recul = false
     regard = null
+    proche = null
+    afficherPanneau(null)
     if (controls.isLocked) controls.unlock()
-    if (immediat) transition = null
-    else lancerTransition(900)
+    lancerTransition(900)
     document.body.classList.remove('jeu')
     hud.hidden = true
     activite()
     resize()
     demarrer()
-    if (!immediat) onSortie()
+    onSortie()
   }
 
   // ——— Collisions : rester dans le musée, contourner globe, portails, colonnes et socles ———
@@ -502,7 +673,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
   // ——— Boucle de rendu : setAnimationLoop + Timer, delta borné ———
   const timer = new THREE.Timer()
   timer.connect(document) // pas de saut de temps au retour sur l'onglet
-  let t = 0, enBoucle = false
+  let t = 0, enBoucle = false, imageCarte = 0
   function demarrer() {
     if (enBoucle) return
     enBoucle = true
@@ -534,6 +705,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
       if (mode === 'jeu') {
         fovCible = FOV_JEU
         const bob = transition ? 0 : majJoueur(dt)
+        if (!transition) majProximite()
+        if (++imageCarte % 2 === 0) dessinerCarte() // 30 Hz suffisent
         pose.position.set(joueur.x, YEUX + bob, joueur.z)
         pose.quaternion.copy(transition ? vueDepart : camera.quaternion)
       } else {
@@ -607,14 +780,19 @@ export function createHall({ container, labels, salles, inventions = [], animate
     if (!e.persisted) return
     navigation = false
     flying = null
-    quitterMusee({ immediat: true })
     transition = null
+    // Retour depuis une fiche ouverte pendant la visite : on reprend la visite au même endroit
+    // (le pointeur n'est plus verrouillé : cliquer sur la scène pour regarder à la souris)
+    touches.clear()
+    tactile.avant = tactile.recul = false
+    regard = null
+    controls.enabled = true
     // Voile noir retiré sans transition, pour que le hall réapparaisse tout de suite
     voileNoir.style.transition = 'none'
     voileNoir.classList.remove('on')
     void voileNoir.offsetWidth
     voileNoir.style.transition = ''
-    camera.fov = FOV
+    camera.fov = mode === 'jeu' ? FOV_JEU : FOV
     camera.updateProjectionMatrix()
     bloom.strength = BLOOM
     // Le temps passé ailleurs ne compte pas comme inactivité : les portails restent nets
