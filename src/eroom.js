@@ -29,7 +29,27 @@ function measureBytes() {
 
 const ko = b => Math.round(b / 102.4) / 10
 
+// Nouvelle visite = rechargement, arrivée directe ou depuis un autre site, ou ?nouvelle-visite (démo jury).
+// Navigation interne au musée (liens, bouton retour) = même visite.
+function estNouvelleVisite() {
+  const params = new URLSearchParams(location.search)
+  if (params.has('nouvelle-visite')) {
+    // On retire le paramètre pour qu'un retour arrière ne relance pas une nouvelle visite
+    params.delete('nouvelle-visite')
+    history.replaceState(history.state, '', location.pathname + (params.size ? `?${params}` : '') + location.hash)
+    return true
+  }
+  const type = performance.getEntriesByType('navigation')[0]?.type
+  if (type === 'reload') return true
+  // Au retour arrière, le referrer est celui du premier chargement : il ne dit rien de la visite en cours
+  if (type === 'back_forward') return false
+  try { return !document.referrer || new URL(document.referrer).origin !== location.origin } catch { return true }
+}
+
 export function initEroom() {
+  if (estNouvelleVisite()) {
+    try { sessionStorage.removeItem(KEY) } catch { /* stockage indisponible */ }
+  }
   const session = readSession()
   const previous = session.pages.at(-1)
   const totalAvant = session.pages.reduce((s, p) => s + p.octets, 0)
