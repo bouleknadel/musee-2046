@@ -10,17 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js'
 import { icon } from './icons.js'
-
-// Bruit procédural partagé par les shaders (pas de texture à charger)
-const NOISE = /* glsl */`
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-  }
-  float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.0; a *= 0.5; } return v; }
-`
+import { NOISE, materiauHolo, construireExpo, MARCHE_AILE } from './hall-expo.js'
 
 // Valeurs de départ, restaurées au retour en arrière après l'entrée dans un portail
 const FOV = 55
@@ -30,7 +20,7 @@ const BLOOM = 0.55
 const FOV_JEU = 70
 const YEUX = 1.7               // hauteur des yeux
 const RAYON_JOUEUR = 0.35      // le visiteur est un cercle au sol
-const RAYON_HALL = 15.3        // limite de marche dans la rotonde (colonnes à 16 m)
+const RAYON_HALL = 15.3        // limite de marche dans la rotonde (colonnes à 16 m, mur à 16,6 m)
 const VITESSE = 3.2            // vitesse de marche maximale
 const ACCEL = 10               // taux d'accélération (lissage exponentiel)
 const FREIN = 8                // taux d'amortissement à l'arrêt
@@ -44,7 +34,7 @@ const easeInOut = k => k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
 
 let instance = null
 
-export function createHall({ container, labels, salles, animate = true, onSortie = () => {} }) {
+export function createHall({ container, labels, salles, inventions = [], animate = true, onSortie = () => {} }) {
   if (instance) return instance // un seul hall (un seul canvas WebGL) par page
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -93,8 +83,11 @@ export function createHall({ container, labels, salles, animate = true, onSortie
   // Obstacles circulaires au sol (x, z, rayon) pour les collisions de la visite
   const obstacles = [{ x: 0, z: 0, r: 2.5 }] // globe, anneaux et socle central
 
-  // Colonnes avec liseré néon : une seule géométrie, instanciée (2 draw calls pour 32 objets)
-  const NB_COLONNES = 16
+  // Angle de chaque salle (portail + aile) dans le plan du sol : x = cos, z = sin
+  const angleSalle = i => (i / salles.length) * Math.PI * 2 + Math.PI / 2 + Math.PI / salles.length
+
+  // Colonnes avec liseré néon, 3 entre deux ailes : une seule géométrie, instanciée (2 draw calls)
+  const NB_COLONNES = salles.length * 3
   const colonnes = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.2, 0.24, 10, 16),
     new THREE.MeshStandardMaterial({ color: 0x141b38, roughness: 0.35, metalness: 0.7 }),
@@ -107,7 +100,8 @@ export function createHall({ container, labels, salles, animate = true, onSortie
   )
   const m4 = new THREE.Matrix4()
   for (let i = 0; i < NB_COLONNES; i++) {
-    const a = (i / NB_COLONNES) * Math.PI * 2
+    const pasSalle = (Math.PI * 2) / salles.length
+    const a = angleSalle(Math.floor(i / 3)) + pasSalle / 2 + ((i % 3) - 1) * THREE.MathUtils.degToRad(18)
     const x = Math.cos(a) * 16, z = Math.sin(a) * 16
     colonnes.setMatrixAt(i, m4.makeTranslation(x, 5, z))
     liseres.setMatrixAt(i, m4.makeTranslation(x * 0.98, 5, z * 0.98))
@@ -117,36 +111,10 @@ export function createHall({ container, labels, salles, animate = true, onSortie
   scene.add(colonnes, liseres)
 
   // Globe holographique : shader fresnel (bord lumineux) + lignes de balayage
-  const holoUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x6fb6ff) }, uRim: { value: new THREE.Color(0xffd98a) } }
+  const tempsGlobe = { value: 0 }
   const holo = new THREE.Mesh(
     new THREE.SphereGeometry(1.2, 96, 64),
-    new THREE.ShaderMaterial({
-      uniforms: holoUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
-      vertexShader: /* glsl */`
-        varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vNormal = normalize(mat3(modelMatrix) * normal);
-          vView = cameraPosition - wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }`,
-      fragmentShader: /* glsl */`
-        uniform float uTime; uniform vec3 uColor; uniform vec3 uRim;
-        varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
-        ${NOISE}
-        void main() {
-          float f = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 2.5);
-          float scan = 0.5 + 0.5 * sin(vUv.y * 160.0 - uTime * 4.0);
-          float continents = smoothstep(0.52, 0.6, fbm(vUv * vec2(8.0, 4.0) + vec2(uTime * 0.03, 0.0)));
-          vec3 col = uColor * (0.12 + 0.35 * continents) * (0.75 + 0.25 * scan) + uRim * f * 2.2;
-          gl_FragColor = vec4(col, 0.25 + f + continents * 0.35);
-        }`
-    })
+    materiauHolo({ temps: tempsGlobe, couleur: 0x6fb6ff, rim: 0xffd98a, continents: true })
   )
   const filaire = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.42, 2),
@@ -181,7 +149,7 @@ export function createHall({ container, labels, salles, animate = true, onSortie
   // Portails : anneau néon + voile qui se dissout (shader)
   const fade = { value: 0 } // 0 = souvenirs nets, 1 = effacés
   const portals = salles.map((salle, i) => {
-    const a = (i / salles.length) * Math.PI * 2 + Math.PI / 2 + Math.PI / salles.length
+    const a = angleSalle(i)
     const color = new THREE.Color(salle.couleur)
     const g = new THREE.Group()
     g.position.set(Math.cos(a) * 6.8, 2.2, Math.sin(a) * 6.8)
@@ -231,6 +199,10 @@ export function createHall({ container, labels, salles, animate = true, onSortie
     labels.append(label)
     return { g, label }
   })
+
+  // Exposition : ailes, socles, hologrammes et panneaux (voir hall-expo.js)
+  const expo = construireExpo({ scene, salles, inventions, angleSalle, animate })
+  obstacles.push(...expo.obstacles)
 
   // Message « souvenirs qui s'effacent »
   const memo = document.createElement('p')
@@ -435,12 +407,30 @@ export function createHall({ container, labels, salles, animate = true, onSortie
     if (!immediat) onSortie()
   }
 
-  // ——— Collisions : rester dans le hall, contourner globe, portails et colonnes ———
-  // Zone de marche = disque de la rotonde. Hors zone, on ramène au point autorisé le plus proche,
-  // ce qui fait glisser le visiteur le long des bords au lieu de le bloquer.
+  // ——— Collisions : rester dans le musée, contourner globe, portails, colonnes et socles ———
+  // Zone de marche = disque de la rotonde + rectangle de chaque aile. Hors zone, on ramène au point
+  // autorisé le plus proche, ce qui fait glisser le visiteur le long des murs au lieu de le bloquer.
+  const { u0, u1, demi } = MARCHE_AILE
+  const local = (w, x, z) => [x * w.ca + z * w.sa, -x * w.sa + z * w.ca] // (u, v) dans l'aile
+  function dansZone(x, z) {
+    if (x * x + z * z <= RAYON_HALL * RAYON_HALL) return true
+    return expo.ailes.some(w => { const [u, v] = local(w, x, z); return u >= u0 && u <= u1 && Math.abs(v) <= demi })
+  }
   function ramener(p) {
+    if (dansZone(p.x, p.z)) return
     const d = Math.hypot(p.x, p.z)
-    if (d > RAYON_HALL) { p.x *= RAYON_HALL / d; p.z *= RAYON_HALL / d }
+    let bx = p.x * RAYON_HALL / d, bz = p.z * RAYON_HALL / d
+    let best = Math.hypot(p.x - bx, p.z - bz)
+    for (const w of expo.ailes) {
+      let [u, v] = local(w, p.x, p.z)
+      u = THREE.MathUtils.clamp(u, u0, u1)
+      v = THREE.MathUtils.clamp(v, -demi, demi)
+      const x = u * w.ca - v * w.sa, z = u * w.sa + v * w.ca
+      const dd = Math.hypot(p.x - x, p.z - z)
+      if (dd < best) { best = dd; bx = x; bz = z }
+    }
+    p.x = bx
+    p.z = bz
   }
   function deplacer(dx, dz) {
     const p = { x: joueur.x + dx, z: joueur.z + dz }
@@ -581,7 +571,8 @@ export function createHall({ container, labels, salles, animate = true, onSortie
     fade.value += (cible - fade.value) * (cible > fade.value ? 0.02 : 0.15)
     memo.classList.toggle('on', fade.value > 0.15)
 
-    holoUniforms.uTime.value = t
+    tempsGlobe.value = t
+    expo.tick(t, dt)
     for (const { g } of portals) {
       const u = g.userData
       u.uniforms.uTime.value = t

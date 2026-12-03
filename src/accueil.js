@@ -33,6 +33,7 @@ async function lancer3D() {
     container: document.getElementById('hall'),
     labels: document.getElementById('labels'),
     salles,
+    inventions, // visibleInventions() : les doublons corrigés par Data Detective n'apparaissent pas
     animate: !reduceMotion,
     onSortie: () => document.getElementById('btn-entrer')?.focus()
   })
