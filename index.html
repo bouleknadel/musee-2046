@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Musée 2046 — Les réussites de l'Humanité, 2006 → 2046</title>
+  <meta name="description" content="Un musée en ligne des inventions qui ont changé le monde entre 2006 et 2046. Visitez-le seul ou avec vos amis.">
+  <link rel="stylesheet" href="/src/css/base.css">
+  <link rel="stylesheet" href="/src/css/accueil.css">
+</head>
+<body class="accueil">
+  <a class="sr-only" href="#contenu">Aller au contenu</a>
+  <header class="topbar">
+    <a class="logo" href="/">
+      <span class="logo-mark" aria-hidden="true">🏛️</span>
+      <span><strong>Musée 2046</strong><small>Explorer · Découvrir · Partager</small></span>
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/" aria-current="page">Accueil</a>
+      <a href="/visite.html">Visite entre amis</a>
+      <a href="/verifier.html">Vérifier nos chiffres</a>
+      <a href="/confidentialite.html">Confidentialité</a>
+    </nav>
+  </header>
+
+  <!-- Hall 3D (chargé seulement à la 1re page de la visite) -->
+  <div id="hall" class="hall" aria-hidden="true"></div>
+  <div id="labels" class="labels"></div>
+
+  <main id="contenu" class="hero">
+    <section class="intro">
+      <p class="kicker">Souvenirs du futur · 2006 → 2046</p>
+      <h1>Bienvenue au<br><span>Musée 2046</span></h1>
+      <p class="lead">Vous revenez de 2046. Avant que vos souvenirs ne s'effacent, venez découvrir les inventions et les découvertes qui ont changé notre monde.</p>
+      <div class="actions">
+        <a class="btn" id="commencer" href="/salle.html?s=energie">▶ Commencer la visite</a>
+        <a class="btn btn-ghost" href="/visite.html">👥 Visiter avec des amis</a>
+      </div>
+      <p class="compteur">
+        <strong id="nb-inventions">…</strong> inventions exposées
+        · <a href="/verifier.html">🔍 Vérifier ce chiffre</a>
+      </p>
+      <p id="mode-info" class="mode-info" hidden></p>
+    </section>
+
+    <nav class="salles panel" aria-label="Les salles du musée">
+      <h2>Nos salles</h2>
+      <ul id="liste-salles"></ul>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <a href="/mentions-legales.html">Mentions légales</a>
+    <a href="/confidentialite.html">Confidentialité</a>
+    <a href="/verifier.html">Data Detective</a>
+    <span>Nuit de l'Info 2026</span>
+  </footer>
+
+  <script type="module" src="/src/accueil.js"></script>
+</body>
+</html>

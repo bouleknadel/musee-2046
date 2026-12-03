@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Detective — peut-on croire ce chiffre ? — Musée 2046</title>
+  <link rel="stylesheet" href="/src/css/base.css">
+  <style>
+    .wrap { max-width: 900px; margin: 0 auto; padding: 0 1.2rem 2rem; display: grid; gap: 1.2rem; }
+    .chiffres { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .chiffre { flex: 1 1 180px; text-align: center; }
+    .chiffre b { display: block; font: 600 3rem var(--serif); }
+    .alerte { border-color: #ffb74d; background: rgba(255, 183, 77, .08); }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+    tr.doublon td { background: rgba(255, 138, 101, .14); }
+    tr.manque td { background: rgba(255, 213, 79, .10); }
+    .decision { display: grid; gap: .7rem; }
+    .decision label { font-size: .9rem; }
+    .decision input { width: 100%; padding: .6rem; border-radius: 8px; border: 1px solid var(--ligne); background: var(--nuit); color: var(--texte); font: inherit; }
+    .boutons { display: flex; gap: .7rem; flex-wrap: wrap; }
+    .historique li { font-size: .85rem; color: var(--texte-doux); margin-bottom: .3rem; }
+    details summary { cursor: pointer; color: var(--or-clair); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">🏛️</span><span><strong>Musée 2046</strong></span></a>
+    <nav class="nav"><a href="/">Accueil</a><a href="/verifier.html" aria-current="page">Vérifier nos chiffres</a></nav>
+  </header>
+  <main class="wrap" id="app">
+    <div>
+      <h1>🔍 Data Detective</h1>
+      <p>L'accueil annonce un nombre d'inventions exposées. Peut-on s'y fier ? Voici d'où vient ce chiffre, et ce qui change si une donnée est en double ou incomplète.</p>
+    </div>
+    <section class="chiffres" id="chiffres"></section>
+    <section class="panel">
+      <h2>Règle de calcul</h2>
+      <p>Chiffre affiché = <strong>nombre de lignes</strong> du fichier <code>/data/inventions.json</code>, moins les doublons dont la correction a été acceptée.<br>
+      Un <strong>doublon</strong> = deux lignes avec le même nom et la même année. Une ligne <strong>incomplète</strong> = sans année.</p>
+      <details><summary>Voir les données sources (<span id="nb-lignes"></span> lignes)</summary><div id="sources"></div></details>
+    </section>
+    <section id="anomalies"></section>
+    <section class="panel">
+      <h2>Historique des décisions</h2>
+      <ul class="historique" id="historique"></ul>
+    </section>
+  </main>
+  <footer class="footer"><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a></footer>
+  <script type="module" src="/src/verifier.js"></script>
+</body>
+</html>

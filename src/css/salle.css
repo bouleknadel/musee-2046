@@ -1,0 +1,63 @@
+/* La couleur de fond suit la salle et s'anime grâce à @property */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #070b18; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #e8b04b; }
+
+body.salle {
+  background: radial-gradient(ellipse 90% 70% at 50% 100%, color-mix(in srgb, var(--bg) 55%, #070b18) 0%, #070b18 70%);
+  transition: --bg .9s, --accent .9s;
+  overflow-x: hidden;
+}
+.titre-salle { text-align: center; padding: 0 1rem; }
+.fil { color: var(--texte-doux); font-size: .85rem; margin: 0; }
+.titre-salle h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: .3rem 0; }
+.accroche { color: var(--texte-doux); margin: 0; }
+
+.scene { position: relative; height: 560px; overflow: hidden; }
+
+/* Grand cercle plus large que l'écran, centre très bas */
+.roue {
+  --angle: 0deg;
+  position: absolute; left: 50%; top: 150px;
+  width: 200vw; height: 200vw; margin-left: -100vw;
+  border-radius: 50%;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  transform: rotate(var(--angle));
+  transition: transform .9s cubic-bezier(.65, 0, .35, 1);
+}
+.objet {
+  position: absolute; left: 50%; top: 50%;
+  width: 190px; margin-left: -95px; margin-top: -95px;
+  transform: rotate(calc(var(--i) * 14deg)) translateY(-100vw);
+  transform-origin: center;
+  background: none; border: 0; padding: 0; cursor: pointer; color: var(--texte);
+  font: inherit;
+}
+.objet .carte {
+  display: grid; place-items: center; gap: .3rem;
+  height: 190px; border-radius: 22px; padding: 1rem;
+  background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.14);
+  filter: drop-shadow(0 30px 30px rgba(0,0,0,.35));
+  animation: flotte 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -.8s);
+  transition: border-color .4s, transform .4s;
+}
+.objet .emoji { font-size: 3.4rem; line-height: 1; }
+.objet .nom { font-size: .85rem; font-weight: 600; text-align: center; }
+.objet .an { font-size: .75rem; color: var(--texte-doux); }
+.objet[aria-current="true"] .carte { border-color: var(--accent); transform: scale(1.12); box-shadow: 0 0 40px -10px var(--accent); }
+.badge-futur { font-size: .65rem; padding: .1rem .45rem; border-radius: 999px; background: rgba(185, 140, 255, .25); color: #e2d4ff; }
+
+@keyframes flotte {
+  from { translate: 0 0; rotate: -1deg; }
+  to { translate: 0 10px; rotate: 1.5deg; }
+}
+
+.detail {
+  position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%);
+  width: min(560px, calc(100% - 2rem)); text-align: center;
+}
+.detail h2 { margin: 0 0 .2rem; }
+.detail p { margin: .3rem 0 .8rem; color: var(--texte-doux); }
+.ctrl { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; align-items: center; gap: 1rem; }
+.position { color: var(--texte-doux); font-size: .85rem; min-width: 4rem; text-align: center; }

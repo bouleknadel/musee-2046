@@ -1,0 +1,82 @@
+/* Base commune à toutes les pages — volontairement légère (EROOM) */
+:root {
+  --nuit: #070b18;
+  --nuit-2: #0e1530;
+  --texte: #e9ecf5;
+  --texte-doux: #a9b1c9;
+  --or: #e8b04b;
+  --or-clair: #ffd98a;
+  --ligne: rgba(232, 176, 75, .28);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--sans);
+  background: var(--nuit);
+  color: var(--texte);
+  line-height: 1.55;
+  min-height: 100vh;
+}
+a { color: var(--or-clair); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; }
+:focus-visible { outline: 3px solid var(--or-clair); outline-offset: 3px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* En-tête */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .9rem clamp(1rem, 4vw, 2.5rem);
+  position: relative; z-index: 5;
+}
+.logo { display: flex; align-items: center; gap: .6rem; color: var(--texte); text-decoration: none; }
+.logo-mark { font-size: 1.6rem; }
+.logo strong { font-family: var(--serif); font-size: 1.25rem; letter-spacing: .02em; }
+.logo small { display: block; color: var(--texte-doux); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.nav { display: flex; gap: .3rem; flex-wrap: wrap; }
+.nav a {
+  color: var(--texte-doux); text-decoration: none; font-size: .9rem;
+  padding: .4rem .75rem; border-radius: 999px;
+}
+.nav a:hover, .nav a[aria-current="page"] { color: var(--texte); background: rgba(255,255,255,.07); }
+
+/* Boutons */
+.btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  font: 600 .95rem var(--sans);
+  padding: .75rem 1.3rem; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--or); color: var(--nuit); background: var(--or);
+  text-decoration: none;
+}
+.btn:hover { background: var(--or-clair); }
+.btn-ghost { background: transparent; color: var(--texte); border-color: rgba(255,255,255,.25); }
+.btn-ghost:hover { background: rgba(255,255,255,.08); }
+
+/* Cartes */
+.panel { background: rgba(14, 21, 48, .72); border: 1px solid var(--ligne); border-radius: 16px; padding: 1.2rem 1.4rem; }
+
+/* Pied de page */
+.footer {
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; justify-content: center;
+  padding: 1.5rem 1rem 4.5rem; font-size: .82rem; color: var(--texte-doux);
+}
+.footer a { color: var(--texte-doux); }
+
+/* Compteur EROOM (fixe, visible sur tout le parcours) */
+.eroom {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem;
+  max-width: calc(100vw - 2rem);
+  padding: .5rem .9rem; border-radius: 12px; font-size: .8rem;
+  background: rgba(7, 11, 24, .88); border: 1px solid rgba(76, 212, 138, .45);
+  backdrop-filter: blur(6px);
+}
+.eroom[data-ok="false"] { border-color: #ff8a65; }
+.eroom strong { color: #8ef0b5; }
+.eroom-status { color: var(--texte-doux); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

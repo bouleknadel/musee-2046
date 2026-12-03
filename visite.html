@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visite entre amis — Musée 2046</title>
+  <link rel="stylesheet" href="/src/css/base.css">
+  <style>
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 1.2rem 2rem; display: grid; gap: 1.2rem; }
+    .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .code { font: 700 2rem ui-monospace, monospace; letter-spacing: .3em; color: var(--or-clair); }
+    input, select { width: 100%; padding: .65rem; border-radius: 8px; border: 1px solid var(--ligne); background: var(--nuit); color: var(--texte); font: inherit; }
+    .row { display: flex; gap: .6rem; margin-top: .6rem; }
+    .oeuvre { min-height: 150px; }
+    .oeuvre h3 { margin: .2rem 0; font-size: 1.6rem; }
+    .chat { height: 220px; overflow-y: auto; display: grid; align-content: start; gap: .35rem; font-size: .9rem; }
+    .chat b { color: var(--or-clair); }
+    .membres { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .membres span { padding: .2rem .6rem; border-radius: 999px; background: rgba(255,255,255,.08); font-size: .8rem; }
+    .statut { font-size: .85rem; color: var(--texte-doux); }
+    @media (max-width: 720px) { .grille { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">🏛️</span><span><strong>Musée 2046</strong></span></a>
+    <nav class="nav"><a href="/">Accueil</a><a href="/visite.html" aria-current="page">Visite entre amis</a></nav>
+  </header>
+  <main class="wrap">
+    <div>
+      <h1>👥 Visiter avec des amis</h1>
+      <p class="statut">Connexion directe de navigateur à navigateur (pair-à-pair) : vos messages et votre parcours ne passent par aucun serveur du musée.</p>
+    </div>
+
+    <section id="lobby" class="grille">
+      <div class="panel">
+        <h2>Créer une salle</h2>
+        <label for="pseudo1">Votre prénom</label>
+        <input id="pseudo1" maxlength="20" placeholder="ex. Ilyass">
+        <div class="row"><button class="btn" id="creer">Créer la visite</button></div>
+      </div>
+      <div class="panel">
+        <h2>Rejoindre une salle</h2>
+        <label for="pseudo2">Votre prénom</label>
+        <input id="pseudo2" maxlength="20" placeholder="ex. Amine">
+        <label for="code">Code de la salle</label>
+        <input id="code" maxlength="6" placeholder="ex. MUS204" style="text-transform:uppercase">
+        <div class="row"><button class="btn" id="rejoindre">Rejoindre →</button></div>
+      </div>
+    </section>
+
+    <section id="salle" hidden class="grille">
+      <div class="panel">
+        <p class="statut">Code à partager :</p>
+        <p class="code" id="code-affiche"></p>
+        <div class="row"><button class="btn btn-ghost" id="copier">Copier le lien</button><button class="btn btn-ghost" id="quitter">Quitter</button></div>
+        <p class="statut" id="statut-p2p">En attente d'amis…</p>
+        <div class="membres" id="membres"></div>
+      </div>
+      <div class="panel oeuvre">
+        <label for="choix">Œuvre regardée par le groupe</label>
+        <select id="choix"></select>
+        <div id="oeuvre"></div>
+      </div>
+      <div class="panel" style="grid-column: 1 / -1">
+        <h2>Chat de la visite</h2>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form class="row" id="form-chat">
+          <label for="msg" class="sr-only">Message</label>
+          <input id="msg" maxlength="300" placeholder="Écrire un message…" autocomplete="off">
+          <button class="btn">Envoyer</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a></footer>
+  <script type="module" src="/src/visite.js"></script>
+</body>
+</html>

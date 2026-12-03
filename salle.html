@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salle — Musée 2046</title>
+  <link rel="stylesheet" href="/src/css/base.css">
+  <link rel="stylesheet" href="/src/css/salle.css">
+</head>
+<body class="salle">
+  <a class="sr-only" href="#contenu">Aller au contenu</a>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">🏛️</span><span><strong>Musée 2046</strong></span></a>
+    <nav class="nav" aria-label="Salles" id="nav-salles"></nav>
+  </header>
+
+  <main id="contenu">
+    <div class="titre-salle">
+      <p class="fil"><a href="/">Accueil</a> › <span id="fil-salle"></span></p>
+      <h1 id="titre"></h1>
+      <p id="accroche" class="accroche"></p>
+    </div>
+
+    <!-- Roue des inventions (CSS pur) -->
+    <section class="scene" aria-label="Inventions de la salle">
+      <div class="roue" id="roue"></div>
+      <div class="detail panel" id="detail" aria-live="polite"></div>
+      <div class="ctrl">
+        <button class="btn btn-ghost" id="prev" aria-label="Invention précédente">←</button>
+        <span id="position" class="position"></span>
+        <button class="btn btn-ghost" id="next" aria-label="Invention suivante">→</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="/mentions-legales.html">Mentions légales</a>
+    <a href="/confidentialite.html">Confidentialité</a>
+  </footer>
+  <script type="module" src="/src/salle.js"></script>
+</body>
+</html>

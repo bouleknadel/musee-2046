@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche — Musée 2046</title>
+  <link rel="stylesheet" href="/src/css/base.css">
+  <style>
+    .fiche { max-width: 680px; margin: 0 auto; padding: 1rem 1.2rem 2rem; }
+    .fiche h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin: .4rem 0; }
+    .meta { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; color: var(--texte-doux); }
+    .meta dt { color: var(--texte); }
+    .impact { border-left: 3px solid var(--or); padding: .2rem 0 .2rem 1rem; }
+    .pastille { display: inline-block; font-size: .75rem; padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--ligne); color: var(--or-clair); }
+    .suite { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">🏛️</span><span><strong>Musée 2046</strong></span></a>
+  </header>
+  <main class="fiche" id="fiche"></main>
+  <footer class="footer"><a href="/mentions-legales.html">Mentions légales</a><a href="/confidentialite.html">Confidentialité</a></footer>
+  <script type="module" src="/src/fiche.js"></script>
+</body>
+</html>

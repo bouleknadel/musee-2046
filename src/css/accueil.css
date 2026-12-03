@@ -1,0 +1,81 @@
+body.accueil {
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 60% 35%, #1a2552 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 20% 90%, #2a1a3f 0%, transparent 70%),
+    var(--nuit);
+}
+.hall { position: fixed; inset: 0; z-index: 0; }
+.hall canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.hall canvas:active { cursor: grabbing; }
+
+/* Étiquettes des portails, positionnées depuis la 3D */
+.labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+.portal-label {
+  position: absolute; transform: translate(-50%, -50%);
+  pointer-events: auto;
+  font: 600 .85rem var(--sans); color: var(--texte); text-decoration: none;
+  padding: .35rem .8rem; border-radius: 999px;
+  background: rgba(7, 11, 24, .7); border: 1px solid var(--c, var(--or));
+  box-shadow: 0 0 18px -4px var(--c, var(--or));
+  white-space: nowrap; transition: transform .2s;
+}
+.portal-label:hover { transform: translate(-50%, -50%) scale(1.08); }
+
+.hero {
+  position: relative; z-index: 3;
+  display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 2rem; align-items: center;
+  min-height: calc(100vh - 140px);
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  pointer-events: none;
+}
+.hero > * { pointer-events: auto; }
+.intro { max-width: 520px; }
+.kicker { color: var(--or); letter-spacing: .18em; text-transform: uppercase; font-size: .78rem; margin: 0; }
+.intro h1 { font-size: clamp(2.4rem, 5.5vw, 4.2rem); margin: .4rem 0 1rem; }
+.intro h1 span {
+  background: linear-gradient(90deg, var(--or-clair), var(--or) 60%, #c47a2c);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lead { color: var(--texte-doux); font-size: 1.08rem; max-width: 46ch; }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.6rem 0 1.2rem; }
+.compteur { color: var(--texte-doux); font-size: .95rem; }
+.compteur strong { color: var(--texte); font-size: 1.2rem; }
+.mode-info { font-size: .85rem; color: var(--texte-doux); }
+.mode-info button { font: inherit; color: var(--or-clair); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+
+.salles h2 { margin: 0 0 .7rem; font-size: 1.15rem; }
+.salles ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.salles a {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .6rem .8rem; border-radius: 10px; text-decoration: none; color: var(--texte);
+  border: 1px solid transparent;
+}
+.salles a:hover, .salles a:focus-visible { background: rgba(255,255,255,.06); border-color: var(--c); }
+.salles .ico { width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--c) 22%, transparent); }
+.salles small { display: block; color: var(--texte-doux); font-size: .75rem; }
+
+/* Mode sobre (pas de 3D) */
+.sobre .hall, .sobre .labels { display: none; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; padding-top: 1rem; }
+  .labels { display: none; }
+}
+
+/* « Vos souvenirs s'effacent » */
+.memo-fade {
+  position: absolute; left: 50%; bottom: 5.5rem; transform: translateX(-50%);
+  margin: 0; font: italic 1rem var(--serif); color: var(--or-clair);
+  opacity: 0; transition: opacity 1.2s; text-shadow: 0 0 12px rgba(232,176,75,.6);
+}
+.memo-fade.on { opacity: 1; animation: clignote 2.4s ease-in-out infinite; }
+@keyframes clignote { 50% { opacity: .45; } }
+
+/* Fondu coloré pendant l'entrée dans un portail */
+.warp {
+  position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, transparent 10%, var(--c, #000) 75%, #05070f 100%);
+  transition: opacity 1.1s ease-in;
+}
+.warp.on { opacity: 1; }

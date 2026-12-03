@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politique de confidentialité — Musée 2046</title>
+  <link rel="stylesheet" href="/src/css/base.css">
+  <style>.doc{max-width:760px;margin:0 auto;padding:0 1.2rem 2rem}.todo{color:#ffb74d}td,th{border-bottom:1px solid rgba(255,255,255,.1);padding:.4rem;text-align:left;vertical-align:top}table{border-collapse:collapse;font-size:.9rem}</style>
+</head>
+<body>
+  <header class="topbar"><a class="logo" href="/"><span class="logo-mark" aria-hidden="true">🏛️</span><span><strong>Musée 2046</strong></span></a></header>
+  <main class="doc">
+    <h1>Politique de confidentialité</h1>
+    <p class="todo">⚠ Brouillon à compléter en fin de nuit (défi Conforme by design). Chaque ligne doit correspondre à ce que fait vraiment le site.</p>
+    <p>Le Musée 2046 ne dépose <strong>aucun cookie</strong> et n'utilise <strong>aucune police, vidéo ou bibliothèque chargée depuis un site tiers</strong>.</p>
+    <h2>Ce que le site enregistre dans votre navigateur</h2>
+    <table>
+      <tr><th>Donnée</th><th>Où</th><th>Pourquoi</th><th>Durée</th></tr>
+      <tr><td>Poids des pages visitées</td><td>sessionStorage</td><td>Compteur EROOM affiché en bas de page</td><td>Effacé à la fermeture de l'onglet</td></tr>
+      <tr><td>Décisions Data Detective (choix + motif)</td><td>localStorage</td><td>Garder l'historique que vous avez demandé</td><td>Jusqu'à suppression par vous</td></tr>
+    </table>
+    <h2>Visite entre amis (pair-à-pair)</h2>
+    <p>Les messages et l'œuvre choisie passent directement entre les navigateurs des participants, sans serveur du musée. Pour se trouver, les navigateurs utilisent des relais publics Nostr : ceux-ci voient votre adresse IP et un identifiant technique de salle, pas le contenu des messages. En pair-à-pair, votre adresse IP est aussi visible des autres participants.</p>
+    <h2 class="todo">[À ajouter : mesure d'audience Umami, boutons de partage, bases légales, durées, droits, contact]</h2>
+  </main>
+  <footer class="footer"><a href="/mentions-legales.html">Mentions légales</a></footer>
+  <script type="module">import { initEroom } from '/src/eroom.js'; initEroom()</script>
+</body>
+</html>
