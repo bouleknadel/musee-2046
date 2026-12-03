@@ -1,12 +1,14 @@
-// Hall d'accueil en 3D (v2) — tout est généré par le code, aucun modèle ni image à télécharger.
+// Hall d'accueil en 3D (v3) — tout est généré par le code, aucun modèle ni image à télécharger.
 // Effets : bloom néon, reflets d'environnement, globe holographique (shader fresnel),
 // portails qui se dissolvent quand le visiteur reste inactif (« vos souvenirs s'effacent »).
+// Deux modes : orbite (vue d'ensemble) et visite à la première personne (ZQSD/WASD + souris).
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js'
 import { icon } from './icons.js'
 
 // Bruit procédural partagé par les shaders (pas de texture à charger)
@@ -23,15 +25,33 @@ const NOISE = /* glsl */`
 // Valeurs de départ, restaurées au retour en arrière après l'entrée dans un portail
 const FOV = 55
 const BLOOM = 0.55
-let dejaCree = false
 
-export function createHall({ container, labels, salles, animate = true }) {
-  if (dejaCree) return // un seul hall (un seul canvas WebGL) par page
-  dejaCree = true
+// Visite à la première personne (mètres, secondes)
+const FOV_JEU = 70
+const YEUX = 1.7               // hauteur des yeux
+const RAYON_JOUEUR = 0.35      // le visiteur est un cercle au sol
+const RAYON_HALL = 15.3        // limite de marche dans la rotonde (colonnes à 16 m)
+const VITESSE = 3.2            // vitesse de marche maximale
+const ACCEL = 10               // taux d'accélération (lissage exponentiel)
+const FREIN = 8                // taux d'amortissement à l'arrêt
+const TOURNE = 1.9             // rotation au clavier (rad/s)
+const PITCH_MAX = THREE.MathUtils.degToRad(80)
+const DEPART = new THREE.Vector3(0, YEUX, 12) // entrée du hall, face au globe
+const CODES_JEU = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+
+const amorti = (rate, dt) => 1 - Math.exp(-rate * dt) // lissage indépendant du nombre d'images
+const easeInOut = k => k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+
+let instance = null
+
+export function createHall({ container, labels, salles, animate = true, onSortie = () => {} }) {
+  if (instance) return instance // un seul hall (un seul canvas WebGL) par page
+
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
+  renderer.info.autoReset = false // on compte les draw calls de toute la chaîne (bloom compris)
   container.append(renderer.domElement)
 
   const scene = new THREE.Scene()
@@ -70,20 +90,31 @@ export function createHall({ container, labels, salles, animate = true }) {
   sol.position.y = 0.02
   scene.add(sol)
 
-  // Colonnes avec liseré néon
-  const colGeo = new THREE.CylinderGeometry(0.2, 0.24, 10, 16)
-  const colMat = new THREE.MeshStandardMaterial({ color: 0x141b38, roughness: 0.35, metalness: 0.7 })
-  const lisereMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7aa2ff).multiplyScalar(2), toneMapped: false })
-  const lisereGeo = new THREE.BoxGeometry(0.03, 10, 0.03)
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2
+  // Obstacles circulaires au sol (x, z, rayon) pour les collisions de la visite
+  const obstacles = [{ x: 0, z: 0, r: 2.5 }] // globe, anneaux et socle central
+
+  // Colonnes avec liseré néon : une seule géométrie, instanciée (2 draw calls pour 32 objets)
+  const NB_COLONNES = 16
+  const colonnes = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.2, 0.24, 10, 16),
+    new THREE.MeshStandardMaterial({ color: 0x141b38, roughness: 0.35, metalness: 0.7 }),
+    NB_COLONNES
+  )
+  const liseres = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.03, 10, 0.03),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7aa2ff).multiplyScalar(2), toneMapped: false }),
+    NB_COLONNES
+  )
+  const m4 = new THREE.Matrix4()
+  for (let i = 0; i < NB_COLONNES; i++) {
+    const a = (i / NB_COLONNES) * Math.PI * 2
     const x = Math.cos(a) * 16, z = Math.sin(a) * 16
-    const c = new THREE.Mesh(colGeo, colMat)
-    c.position.set(x, 5, z)
-    const l = new THREE.Mesh(lisereGeo, lisereMat)
-    l.position.set(x * 0.98, 5, z * 0.98)
-    scene.add(c, l)
+    colonnes.setMatrixAt(i, m4.makeTranslation(x, 5, z))
+    liseres.setMatrixAt(i, m4.makeTranslation(x * 0.98, 5, z * 0.98))
+    obstacles.push({ x, z, r: 0.3 })
   }
+  colonnes.frustumCulled = liseres.frustumCulled = false // les instances couvrent tout le hall
+  scene.add(colonnes, liseres)
 
   // Globe holographique : shader fresnel (bord lumineux) + lignes de balayage
   const holoUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x6fb6ff) }, uRim: { value: new THREE.Color(0xffd98a) } }
@@ -155,6 +186,7 @@ export function createHall({ container, labels, salles, animate = true }) {
     const g = new THREE.Group()
     g.position.set(Math.cos(a) * 6.8, 2.2, Math.sin(a) * 6.8)
     g.lookAt(0, 2.2, 0)
+    obstacles.push({ x: g.position.x, z: g.position.z, r: 1.2 })
 
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 16, 96), new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(2), toneMapped: false }))
     const uniforms = { uTime: { value: 0 }, uColor: { value: color }, uFade: fade, uHover: { value: 0 }, uSeed: { value: i * 7.3 } }
@@ -213,7 +245,8 @@ export function createHall({ container, labels, salles, animate = true }) {
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
 
-  // Caméra en orbite amortie : glisser pour tourner, rotation lente automatique
+  // ——— Mode orbite : glisser pour tourner, rotation lente automatique ———
+  let mode = 'orbite' // 'orbite' | 'jeu'
   let theta = 0.35, phi = 0.28, cur = { theta: 0.35, phi: 0.28 }, radius = 13
   let drag = null, flying = null, lastActivity = performance.now()
   const el = renderer.domElement
@@ -222,9 +255,52 @@ export function createHall({ container, labels, salles, animate = true }) {
   addEventListener('keydown', activite)
   addEventListener('wheel', activite)
 
-  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: theta, p: phi, moved: false } })
-  addEventListener('pointerup', e => { if (drag && !drag.moved) pick(e); drag = null })
+  // ——— Mode visite : état du visiteur ———
+  const controls = new PointerLockControls(camera, el)
+  controls.minPolarAngle = Math.PI / 2 - PITCH_MAX // regard vertical limité à ±80°
+  controls.maxPolarAngle = Math.PI / 2 + PITCH_MAX
+  // Un refus de verrouillage n'est pas une erreur : on reste en « glisser pour regarder ».
+  // (PointerLockControls l'écrirait en console.error à chaque refus.)
+  document.removeEventListener('pointerlockerror', controls._onPointerlockError)
+  const joueur = { x: DEPART.x, z: DEPART.z, vx: 0, vz: 0, pas: 0 }
+  const touches = new Set()
+  const tactile = { avant: false, recul: false }
+  let regard = null // glisser pour regarder (tactile, ou souris sans verrouillage)
+  let transition = null // passage en douceur d'une caméra à l'autre
+  let navigation = false
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ')
+  const pose = new THREE.PerspectiveCamera() // pose cible calculée avant d'être appliquée
+  const vueDepart = new THREE.Quaternion() // regard de départ : vers le globe (-Z)
+
+  el.addEventListener('pointerdown', e => {
+    if (mode === 'jeu') {
+      if (!controls.isLocked) regard = { id: e.pointerId, x: e.clientX, y: e.clientY, bouge: false }
+      return
+    }
+    drag = { x: e.clientX, y: e.clientY, t: theta, p: phi, moved: false }
+    demarrer()
+  })
+  addEventListener('pointerup', e => {
+    if (mode === 'jeu') {
+      // Clic sans glisser à la souris : on (re)verrouille le pointeur pour regarder librement
+      if (regard && !regard.bouge && e.pointerType === 'mouse') verrouiller()
+      regard = null
+      return
+    }
+    if (drag && !drag.moved) pick(e)
+    drag = null
+  })
+  addEventListener('pointercancel', () => { regard = null; drag = null })
   addEventListener('pointermove', e => {
+    if (mode === 'jeu') {
+      if (!regard || e.pointerId !== regard.id) return
+      const dx = e.clientX - regard.x, dy = e.clientY - regard.y
+      if (Math.abs(dx) + Math.abs(dy) > 3) regard.bouge = true
+      regard.x = e.clientX
+      regard.y = e.clientY
+      tourner(-dx * 0.005, -dy * 0.004)
+      return
+    }
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true
@@ -244,6 +320,7 @@ export function createHall({ container, labels, salles, animate = true }) {
     return found && portals.find(p => p.g === found.object.parent)
   }
   function hover(e) {
+    if (mode !== 'orbite') return
     survol = hit(e) || null
     el.style.cursor = survol ? 'pointer' : ''
   }
@@ -256,11 +333,154 @@ export function createHall({ container, labels, salles, animate = true }) {
   function entrer(g) {
     if (flying) return
     const url = `/salle.html?s=${g.userData.salle.id}`
+    navigation = true
     if (!animate) { location.href = url; return }
     const dir = g.position.clone().normalize()
-    flying = { from: camera.position.clone(), to: g.position.clone().sub(dir.multiplyScalar(-1.5)), look: g.position.clone(), start: performance.now(), url }
+    flying = { from: camera.position.clone(), fov: camera.fov, to: g.position.clone().sub(dir.multiplyScalar(-1.5)), look: g.position.clone(), start: performance.now(), url }
     voileNoir.style.setProperty('--c', g.userData.salle.couleur)
     voileNoir.classList.add('on')
+    demarrer()
+  }
+
+  // ——— Interface de la visite (HUD) ———
+  const hud = document.createElement('div')
+  hud.className = 'jeu-hud'
+  hud.hidden = true
+  hud.tabIndex = -1
+  hud.setAttribute('role', 'region')
+  hud.setAttribute('aria-label', 'Visite du musée en 3D')
+  hud.innerHTML = `
+    <div class="jeu-viseur" aria-hidden="true"></div>
+    <button type="button" class="btn btn-ghost jeu-quitter">${icon('flecheGauche')} Quitter la visite <kbd>Échap</kbd></button>
+    <div class="jeu-tactile">
+      <button type="button" class="btn btn-ghost" data-tactile="avant" aria-label="Avancer">${icon('flecheDroite')}</button>
+      <button type="button" class="btn btn-ghost" data-tactile="recul" aria-label="Reculer">${icon('flecheGauche')}</button>
+    </div>`
+  document.body.append(hud)
+  hud.querySelector('.jeu-quitter').addEventListener('click', () => quitterMusee())
+  for (const b of hud.querySelectorAll('[data-tactile]')) {
+    const cle = b.dataset.tactile
+    const relacher = () => { tactile[cle] = false }
+    b.addEventListener('pointerdown', e => { e.preventDefault(); tactile[cle] = true })
+    b.addEventListener('pointerup', relacher)
+    b.addEventListener('pointerleave', relacher)
+    b.addEventListener('pointercancel', relacher)
+    b.addEventListener('contextmenu', e => e.preventDefault()) // appui long sur mobile
+  }
+
+  addEventListener('keydown', e => {
+    if (mode !== 'jeu') return
+    if (e.code === 'Escape') { quitterMusee(); return }
+    if (CODES_JEU.has(e.code)) {
+      touches.add(e.code)
+      e.preventDefault() // pas de défilement de la page avec les flèches
+    }
+  })
+  addEventListener('keyup', e => touches.delete(e.code))
+  addEventListener('blur', () => { touches.clear(); tactile.avant = tactile.recul = false })
+
+  // Échap pendant le verrouillage : le navigateur libère le pointeur, on revient à l'orbite
+  controls.addEventListener('unlock', () => { if (!navigation) quitterMusee() })
+
+  function verrouiller() {
+    if (!matchMedia('(pointer: fine)').matches || controls.isLocked) return
+    // requestPointerLock peut échouer (refus, trop tôt après une sortie) : on reste en « glisser pour regarder »
+    try { el.requestPointerLock()?.catch?.(() => {}) } catch { /* non pris en charge */ }
+  }
+
+  function tourner(dYaw, dPitch) {
+    euler.setFromQuaternion(camera.quaternion)
+    euler.y += dYaw
+    euler.x = THREE.MathUtils.clamp(euler.x + dPitch, -PITCH_MAX, PITCH_MAX)
+    euler.z = 0
+    camera.quaternion.setFromEuler(euler)
+  }
+
+  function lancerTransition(duree) {
+    transition = animate
+      ? { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, start: performance.now(), duree }
+      : null // mouvement réduit : on coupe sans animation
+  }
+
+  function entrerMusee() {
+    if (mode === 'jeu' || flying) return
+    mode = 'jeu'
+    joueur.x = DEPART.x; joueur.z = DEPART.z; joueur.vx = joueur.vz = 0; joueur.pas = 0
+    touches.clear()
+    controls.enabled = false // pas de souris pendant la transition
+    lancerTransition(1200)
+    document.body.classList.add('jeu')
+    hud.hidden = false
+    hud.focus({ preventScroll: true })
+    el.style.cursor = ''
+    resize()
+    verrouiller() // appelé dans le clic : le navigateur l'autorise
+    demarrer()
+  }
+
+  function quitterMusee({ immediat = false } = {}) {
+    if (mode !== 'jeu') return
+    mode = 'orbite'
+    touches.clear()
+    tactile.avant = tactile.recul = false
+    regard = null
+    if (controls.isLocked) controls.unlock()
+    if (immediat) transition = null
+    else lancerTransition(900)
+    document.body.classList.remove('jeu')
+    hud.hidden = true
+    activite()
+    resize()
+    demarrer()
+    if (!immediat) onSortie()
+  }
+
+  // ——— Collisions : rester dans le hall, contourner globe, portails et colonnes ———
+  // Zone de marche = disque de la rotonde. Hors zone, on ramène au point autorisé le plus proche,
+  // ce qui fait glisser le visiteur le long des bords au lieu de le bloquer.
+  function ramener(p) {
+    const d = Math.hypot(p.x, p.z)
+    if (d > RAYON_HALL) { p.x *= RAYON_HALL / d; p.z *= RAYON_HALL / d }
+  }
+  function deplacer(dx, dz) {
+    const p = { x: joueur.x + dx, z: joueur.z + dz }
+    ramener(p)
+    for (let passe = 0; passe < 2; passe++) {
+      for (const o of obstacles) {
+        const ox = p.x - o.x, oz = p.z - o.z
+        const d = Math.hypot(ox, oz), min = o.r + RAYON_JOUEUR
+        if (d < min && d > 1e-6) { p.x = o.x + ox / d * min; p.z = o.z + oz / d * min }
+      }
+      ramener(p)
+    }
+    joueur.x = p.x
+    joueur.z = p.z
+  }
+
+  function majJoueur(dt) {
+    const k = touches
+    const avant = (k.has('KeyW') || k.has('ArrowUp') || tactile.avant ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') || tactile.recul ? 1 : 0)
+    const cote = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0)
+    const virage = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)
+    if (virage) tourner(virage * TOURNE * dt, 0)
+
+    euler.setFromQuaternion(camera.quaternion)
+    const s = Math.sin(euler.y), c = Math.cos(euler.y)
+    // avant = (-sin, -cos), droite = (cos, -sin) dans le plan du sol
+    let wx = -s * avant + c * cote, wz = -c * avant - s * cote
+    const l = Math.hypot(wx, wz)
+    if (l > 1) { wx /= l; wz /= l }
+    // Accélération et amortissement : la vitesse rejoint la vitesse voulue en douceur
+    const t = amorti(l > 0 ? ACCEL : FREIN, dt)
+    joueur.vx += (wx * VITESSE - joueur.vx) * t
+    joueur.vz += (wz * VITESSE - joueur.vz) * t
+    deplacer(joueur.vx * dt, joueur.vz * dt)
+
+    // Oscillation de marche (désactivée si l'utilisateur préfère moins de mouvement)
+    const v = Math.hypot(joueur.vx, joueur.vz)
+    joueur.pas += v * dt * 2.75
+    const bob = animate ? Math.sin(joueur.pas) * 0.035 * Math.min(v / VITESSE, 1) : 0
+    return bob
   }
 
   function resize() {
@@ -269,11 +489,13 @@ export function createHall({ container, labels, salles, animate = true }) {
     composer.setSize(w, h)
     bloom.resolution.set(w / 2, h / 2)
     camera.aspect = w / h
-    if (w > 900) camera.setViewOffset(w, h, -w * 0.12, 0, w, h)
+    pose.aspect = w / h
+    // En orbite, le globe est décalé à droite pour laisser la place au texte ; centré pendant la visite
+    if (w > 900 && mode === 'orbite') camera.setViewOffset(w, h, -w * 0.12, 0, w, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
   }
-  addEventListener('resize', resize)
+  addEventListener('resize', () => { resize(); demarrer() })
   resize()
 
   const v = new THREE.Vector3()
@@ -287,35 +509,75 @@ export function createHall({ container, labels, salles, animate = true }) {
     }
   }
 
-  let prev = performance.now(), t = 0, rafId = 0
-  function frame() {
-    const now = performance.now()
-    const dt = Math.min((now - prev) / 1000, 0.05)
-    prev = now
-    t += dt
+  // ——— Boucle de rendu : setAnimationLoop + Timer, delta borné ———
+  const timer = new THREE.Timer()
+  timer.connect(document) // pas de saut de temps au retour sur l'onglet
+  let t = 0, enBoucle = false
+  function demarrer() {
+    if (enBoucle) return
+    enBoucle = true
+    renderer.setAnimationLoop(frame)
+  }
 
+  function frame() {
+    timer.update()
+    const dt = Math.min(Math.max(timer.getDelta(), 0), 0.05)
+    t += dt
+    renderer.info.reset()
+
+    let fovCible = FOV
     if (flying) {
       const k = Math.min((performance.now() - flying.start) / 1100, 1)
-      const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+      const e = easeInOut(k)
       camera.position.lerpVectors(flying.from, flying.to, e)
       camera.lookAt(flying.look)
-      camera.fov = FOV + 35 * e
+      camera.fov = flying.fov + 35 * e
       camera.updateProjectionMatrix()
       bloom.strength = BLOOM + 2 * e
-      if (k === 1) { location.href = flying.url; return }
+      if (k === 1) {
+        location.href = flying.url
+        renderer.setAnimationLoop(null)
+        enBoucle = false
+        return
+      }
     } else {
-      if (animate && !drag) theta += dt * 0.06
-      // Amortissement : la caméra rejoint sa cible en douceur
-      const damp = 1 - Math.exp(-dt * 6)
-      cur.theta += (theta - cur.theta) * damp
-      cur.phi += (phi - cur.phi) * damp
-      camera.position.set(Math.sin(cur.theta) * radius * Math.cos(cur.phi), 1.8 + Math.sin(cur.phi) * radius, Math.cos(cur.theta) * radius * Math.cos(cur.phi))
-      camera.lookAt(target)
+      if (mode === 'jeu') {
+        fovCible = FOV_JEU
+        const bob = transition ? 0 : majJoueur(dt)
+        pose.position.set(joueur.x, YEUX + bob, joueur.z)
+        pose.quaternion.copy(transition ? vueDepart : camera.quaternion)
+      } else {
+        if (animate && !drag) theta += dt * 0.06
+        // Amortissement : la caméra rejoint sa cible en douceur
+        const damp = amorti(6, dt)
+        cur.theta += (theta - cur.theta) * damp
+        cur.phi += (phi - cur.phi) * damp
+        pose.position.set(Math.sin(cur.theta) * radius * Math.cos(cur.phi), 1.8 + Math.sin(cur.phi) * radius, Math.cos(cur.theta) * radius * Math.cos(cur.phi))
+        pose.lookAt(target)
+      }
+
+      if (transition) {
+        const k = Math.min((performance.now() - transition.start) / transition.duree, 1)
+        const e = easeInOut(k)
+        camera.position.lerpVectors(transition.pos, pose.position, e)
+        camera.quaternion.slerpQuaternions(transition.quat, pose.quaternion, e)
+        camera.fov = THREE.MathUtils.lerp(transition.fov, fovCible, e)
+        if (k === 1) {
+          transition = null
+          controls.enabled = true
+        }
+      } else {
+        camera.position.copy(pose.position)
+        camera.quaternion.copy(pose.quaternion)
+        camera.fov = fovCible
+        if (mode === 'jeu') controls.enabled = true
+      }
+      camera.updateProjectionMatrix()
     }
 
-    // « Souvenirs qui s'effacent » : après 7 s sans bouger, les portails se dissolvent
+    // « Souvenirs qui s'effacent » : après 7 s sans bouger, les portails se dissolvent (orbite seulement)
     const idle = (performance.now() - lastActivity) / 1000
-    const cible = animate && idle > 7 ? Math.min((idle - 7) / 5, 0.9) : 0
+    const cible = animate && mode === 'orbite' && idle > 7 ? Math.min((idle - 7) / 5, 0.9) : 0
     fade.value += (cible - fade.value) * (cible > fade.value ? 0.02 : 0.15)
     memo.classList.toggle('on', fade.value > 0.15)
 
@@ -336,17 +598,26 @@ export function createHall({ container, labels, salles, animate = true }) {
       dust.rotation.y = t * 0.012
       globe.position.y = target.y + Math.sin(t * 0.8) * 0.08
     }
-    updateLabels()
+    if (mode === 'orbite') updateLabels()
     composer.render()
-    if (animate || flying) rafId = requestAnimationFrame(frame)
+
+    // Mouvement réduit : en orbite immobile, on arrête la boucle (rendu à la demande)
+    const orbiteStable = Math.abs(theta - cur.theta) + Math.abs(phi - cur.phi) < 1e-4
+    if (!animate && mode === 'orbite' && !flying && !transition && !drag && orbiteStable) {
+      renderer.setAnimationLoop(null)
+      enBoucle = false
+    }
   }
-  frame()
+  demarrer()
 
   // Retour en arrière restauré depuis le bfcache : la page est figée telle qu'on l'a quittée
   // (plongée dans un portail finie, boucle arrêtée, fondu noir affiché). On remet le hall en état.
   addEventListener('pageshow', e => {
     if (!e.persisted) return
+    navigation = false
     flying = null
+    quitterMusee({ immediat: true })
+    transition = null
     // Voile noir retiré sans transition, pour que le hall réapparaisse tout de suite
     voileNoir.style.transition = 'none'
     voileNoir.classList.remove('on')
@@ -356,10 +627,17 @@ export function createHall({ container, labels, salles, animate = true }) {
     camera.updateProjectionMatrix()
     bloom.strength = BLOOM
     // Le temps passé ailleurs ne compte pas comme inactivité : les portails restent nets
-    lastActivity = prev = performance.now()
+    activite()
     fade.value = 0
-    cancelAnimationFrame(rafId) // évite deux boucles si l'animation tournait encore
-    rafId = requestAnimationFrame(frame)
+    renderer.setAnimationLoop(null)
+    enBoucle = false
+    timer.reset()
+    demarrer()
   })
-  if (!animate) addEventListener('pointermove', () => drag && frame())
+
+  // Outils de vérification (draw calls, mémoire) : /?debug
+  if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { renderer, scene, camera })
+
+  instance = { entrerMusee, quitterMusee }
+  return instance
 }

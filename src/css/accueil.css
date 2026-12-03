@@ -79,3 +79,29 @@ body.accueil {
   transition: opacity 1.1s ease-in;
 }
 .warp.on { opacity: 1; }
+
+/* ——— Visite à la première personne (hall 3D) ——— */
+/* Le contenu de l'accueil s'efface (et n'est plus atteignable au clavier) pendant la visite */
+body.jeu .topbar, body.jeu .hero, body.jeu .footer, body.jeu .labels, body.jeu .eroom, body.jeu .mode-info {
+  visibility: hidden; opacity: 0; transition: opacity .4s, visibility 0s .4s;
+}
+body.jeu .hall canvas { cursor: crosshair; touch-action: none; }
+
+.jeu-hud { position: fixed; inset: 0; z-index: 30; pointer-events: none; color: var(--texte); font-size: .85rem; }
+.jeu-hud[hidden] { display: none; }
+.jeu-hud:focus { outline: none; }
+.jeu-hud button, .jeu-hud a { pointer-events: auto; }
+.jeu-hud kbd {
+  display: inline-block; min-width: 1.6em; padding: .05rem .35rem; border-radius: 5px; text-align: center;
+  font: 600 .75rem var(--sans); color: var(--or-clair); border: 1px solid var(--ligne); background: rgba(7, 11, 24, .6);
+}
+.jeu-viseur {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: var(--or-clair); box-shadow: 0 0 0 2px rgba(7, 11, 24, .7);
+}
+.jeu-quitter { position: absolute; top: 1rem; left: 1rem; padding: .5rem .9rem; background: rgba(7, 11, 24, .75); }
+.jeu-tactile { position: absolute; right: 1rem; bottom: 5.5rem; display: none; flex-direction: column; gap: .6rem; }
+.jeu-tactile button { width: 4.2rem; height: 4.2rem; justify-content: center; font-size: 1.4rem; background: rgba(7, 11, 24, .75); touch-action: none; user-select: none; -webkit-user-select: none; }
+.jeu-tactile [data-tactile="avant"] .i { transform: rotate(-90deg); }
+.jeu-tactile [data-tactile="recul"] .i { transform: rotate(-90deg); }
+@media (pointer: coarse) { .jeu-tactile { display: flex; } }

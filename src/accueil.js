@@ -29,12 +29,24 @@ async function lancer3D() {
   hallLance = true
   document.body.classList.remove('sobre')
   const { createHall } = await import('./hall3d.js')
-  createHall({
+  const hall = createHall({
     container: document.getElementById('hall'),
     labels: document.getElementById('labels'),
     salles,
-    animate: !reduceMotion
+    animate: !reduceMotion,
+    onSortie: () => document.getElementById('btn-entrer')?.focus()
   })
+
+  // Visite à la première personne, uniquement quand la 3D est là
+  if (!document.getElementById('btn-entrer')) {
+    const entrer = document.createElement('button')
+    entrer.type = 'button'
+    entrer.className = 'btn'
+    entrer.id = 'btn-entrer'
+    entrer.innerHTML = `${icon('musee')} Entrer dans le musée`
+    entrer.onclick = () => hall.entrerMusee()
+    document.querySelector('.actions').prepend(entrer)
+  }
   info.hidden = false
   info.innerHTML = `<button type="button" id="btn-sobre">Passer en version simple (sans 3D)</button>`
   // Pas de reload : un rechargement démarre une nouvelle visite, donc relancerait la 3D
