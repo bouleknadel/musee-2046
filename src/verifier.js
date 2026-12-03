@@ -2,6 +2,7 @@
 // on rejoue l'anomalie (doublon) et on trace la décision de l'utilisateur.
 import { loadData, getDecisions, addDecision, hiddenIds, escapeHtml } from './data.js'
 import { initEroom } from './eroom.js'
+import { icon } from './icons.js'
 
 initEroom()
 
@@ -34,22 +35,22 @@ function render() {
     <tbody>${inventions.map(i => {
       const estDoublon = doublons.some(d => d.doublon.id === i.id)
       const manque = i.annee == null
-      const etat = estDoublon ? (hidden.has(i.id) ? 'Doublon retiré' : '⚠ Doublon') : manque ? '⚠ Année manquante' : 'OK'
+      const etat = estDoublon ? (hidden.has(i.id) ? 'Doublon retiré' : `${icon('alerte')} Doublon`) : manque ? `${icon('alerte')} Année manquante` : 'OK'
       return `<tr class="${estDoublon ? 'doublon' : manque ? 'manque' : ''}"><td>${i.id}</td><td>${escapeHtml(i.nom)}</td><td>${i.annee ?? '—'}</td><td>${i.salle}</td><td>${etat}</td></tr>`
     }).join('')}</tbody></table>`
 
   document.getElementById('anomalies').innerHTML = doublons.map(({ original, doublon }) => {
     const deja = decisions.findLast?.(d => d.idDoublon === doublon.id)
     return `<div class="panel alerte decision">
-      <h2>⚠ Problème détecté : doublon</h2>
+      <h2>${icon('alerte')} Problème détecté : doublon</h2>
       <p>« ${escapeHtml(doublon.nom)} » (${doublon.annee}) apparaît deux fois : lignes <code>${original.id}</code> et <code>${doublon.id}</code>.
       Le chiffre affiché compte donc une invention de trop : <strong>${inventions.length}</strong> au lieu de <strong>${corrige}</strong>.</p>
       ${deja ? `<p>Dernière décision : <strong>${deja.choix === 'accepte' ? 'correction acceptée' : 'laissé à vérifier'}</strong> (${escapeHtml(deja.motif)}).</p>` : ''}
       <label for="motif-${doublon.id}">Motif de votre décision</label>
       <input id="motif-${doublon.id}" placeholder="ex. même nom, même année, même contenu" maxlength="140">
       <div class="boutons">
-        <button class="btn" data-choix="accepte" data-id="${doublon.id}">✓ Accepter la correction</button>
-        <button class="btn btn-ghost" data-choix="a-verifier" data-id="${doublon.id}">⏳ Laisser à vérifier</button>
+        <button class="btn" data-choix="accepte" data-id="${doublon.id}">${icon('valide')} Accepter la correction</button>
+        <button class="btn btn-ghost" data-choix="a-verifier" data-id="${doublon.id}">${icon('sablier')} Laisser à vérifier</button>
       </div>
     </div>`
   }).join('') + (incompletes.length ? `<div class="panel"><h2>À surveiller</h2><p>${incompletes.map(i => `« ${escapeHtml(i.nom)} »`).join(', ')} : année manquante. Ces lignes restent comptées mais sont signalées.</p></div>` : '')

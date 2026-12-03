@@ -1,5 +1,6 @@
 import { loadData, visibleInventions } from './data.js'
 import { initEroom, isFirstPage } from './eroom.js'
+import { icon } from './icons.js'
 
 initEroom()
 
@@ -10,7 +11,7 @@ document.getElementById('nb-inventions').textContent = inventions.length
 document.getElementById('liste-salles').innerHTML = salles.map(s => {
   const n = inventions.filter(i => i.salle === s.id).length
   return `<li><a href="/salle.html?s=${s.id}" style="--c:${s.couleur}">
-    <span class="ico" aria-hidden="true">${s.icone}</span>
+    <span class="ico">${icon(s.icone)}</span>
     <span>${s.nom}<small>${n} inventions · ${s.accroche}</small></span></a></li>`
 }).join('')
 
@@ -38,7 +39,7 @@ if (isFirstPage() && !navigator.connection?.saveData) {
 } else {
   document.body.classList.add('sobre')
   info.hidden = false
-  info.innerHTML = `🍃 Version sobre : le hall 3D a déjà été vu pendant votre visite, on économise la bande passante.
+  info.innerHTML = `${icon('feuille')} Version sobre : le hall 3D a déjà été vu pendant votre visite, on économise la bande passante.
     <button type="button" id="btn-3d">Revoir la 3D</button>`
   document.getElementById('btn-3d').onclick = lancer3D
 }

@@ -1,6 +1,8 @@
 // EROOM — mesure du poids réel de chaque page et du total de la visite.
 // Règle : chaque page pèse <= 2/3 de la précédente, ou <= SEUIL.
 
+import { icon } from './icons.js'
+
 export const SEUIL_KO = 30
 const KEY = 'musee2046.eroom'
 
@@ -51,11 +53,11 @@ export function initEroom() {
     }
     badge.dataset.ok = ok
     badge.innerHTML = `
-      <span class="eroom-leaf" aria-hidden="true">🍃</span>
+      <span class="eroom-leaf">${icon('feuille')}</span>
       <span>Cette page : <strong>${ko(current)} Ko</strong></span>
       <span class="eroom-sep" aria-hidden="true">·</span>
       <span>Votre visite : <strong>${ko(totalAvant + current)} Ko</strong></span>
-      <span class="eroom-status">${ok ? '✓' : '⚠'} ${statut}</span>`
+      <span class="eroom-status">${icon(ok ? 'valide' : 'alerte')} ${statut}</span>`
   }
 
   render()

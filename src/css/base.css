@@ -23,6 +23,8 @@ body {
 a { color: var(--or-clair); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; }
 :focus-visible { outline: 3px solid var(--or-clair); outline-offset: 3px; border-radius: 4px; }
+/* Icônes SVG (src/icons.js) : taille et couleur suivent le texte */
+.i { flex: none; vertical-align: -.125em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* En-tête */
@@ -32,7 +34,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; }
   position: relative; z-index: 5;
 }
 .logo { display: flex; align-items: center; gap: .6rem; color: var(--texte); text-decoration: none; }
-.logo-mark { font-size: 1.6rem; }
+.logo-mark { font-size: 1.6rem; display: flex; color: var(--or); }
 .logo strong { font-family: var(--serif); font-size: 1.25rem; letter-spacing: .02em; }
 .logo small { display: block; color: var(--texte-doux); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
 .nav { display: flex; gap: .3rem; flex-wrap: wrap; }

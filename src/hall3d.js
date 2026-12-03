@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { icon } from './icons.js'
 
 // Bruit procédural partagé par les shaders (pas de texture à charger)
 const NOISE = /* glsl */`
@@ -184,7 +185,8 @@ export function createHall({ container, labels, salles, animate = true }) {
     label.className = 'portal-label'
     label.href = `/salle.html?s=${salle.id}`
     label.style.setProperty('--c', salle.couleur)
-    label.textContent = `${salle.icone} ${salle.nom}`
+    label.innerHTML = icon(salle.icone)
+    label.append(` ${salle.nom}`)
     label.addEventListener('click', e => { e.preventDefault(); entrer(g) })
     label.addEventListener('focus', () => { theta = Math.atan2(g.position.x, g.position.z) })
     labels.append(label)

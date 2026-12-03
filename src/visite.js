@@ -4,6 +4,7 @@
 import { joinRoom } from 'trystero'
 import { loadData, visibleInventions, qs, escapeHtml } from './data.js'
 import { initEroom } from './eroom.js'
+import { icon } from './icons.js'
 
 initEroom()
 
@@ -33,9 +34,9 @@ function entrer(code, nom) {
   profil.set({ nom: nomLocal })
   const majMembres = () => {
     const tous = Object.values(profil.getAll()).map(p => p?.nom).filter(Boolean)
-    $('membres').innerHTML = tous.map(n => `<span>👤 ${escapeHtml(n)}</span>`).join('')
-    $('statut-p2p').textContent = tous.length > 1
-      ? `🟢 ${tous.length} visiteurs connectés en direct (P2P)`
+    $('membres').innerHTML = tous.map(n => `<span>${icon('personne')} ${escapeHtml(n)}</span>`).join('')
+    $('statut-p2p').innerHTML = tous.length > 1
+      ? `${icon('direct')} ${tous.length} visiteurs connectés en direct (P2P)`
       : 'En attente d\'amis… partagez le code !'
   }
   profil.onChange(majMembres)
@@ -50,7 +51,7 @@ function entrer(code, nom) {
     const inv = inventions.find(i => i.id === id) || inventions[0]
     const salle = salles.find(s => s.id === inv.salle)
     $('choix').value = inv.id
-    $('oeuvre').innerHTML = `<p class="statut">${salle.icone} ${salle.nom} · ${inv.annee ?? '?'}</p>
+    $('oeuvre').innerHTML = `<p class="statut">${icon(salle.icone)} ${salle.nom} · ${inv.annee ?? '?'}</p>
       <h3>${escapeHtml(inv.nom)}</h3><p>${escapeHtml(inv.resume)}</p>
       ${auteur ? `<p class="statut">Choisie par ${escapeHtml(auteur)}</p>` : ''}`
   }

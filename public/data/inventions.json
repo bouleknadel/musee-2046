@@ -1,10 +1,10 @@
 {
   "salles": [
-    { "id": "energie",  "nom": "Énergie",   "icone": "⚡", "couleur": "#f5b83d", "accroche": "Produire mieux, consommer moins" },
-    { "id": "sante",    "nom": "Santé",     "icone": "🧬", "couleur": "#ff6b8b", "accroche": "Soigner plus vite, soigner tout le monde" },
-    { "id": "climat",   "nom": "Climat",    "icone": "🌱", "couleur": "#4cd48a", "accroche": "Réparer la planète, pas à pas" },
-    { "id": "espace",   "nom": "Espace",    "icone": "🚀", "couleur": "#7aa2ff", "accroche": "Regarder plus loin, aller plus loin" },
-    { "id": "numerique","nom": "Numérique", "icone": "💡", "couleur": "#b98cff", "accroche": "Des outils au service de chacun" }
+    { "id": "energie",  "nom": "Énergie",   "icone": "eclair", "couleur": "#f5b83d", "accroche": "Produire mieux, consommer moins" },
+    { "id": "sante",    "nom": "Santé",     "icone": "adn", "couleur": "#ff6b8b", "accroche": "Soigner plus vite, soigner tout le monde" },
+    { "id": "climat",   "nom": "Climat",    "icone": "pousse", "couleur": "#4cd48a", "accroche": "Réparer la planète, pas à pas" },
+    { "id": "espace",   "nom": "Espace",    "icone": "fusee", "couleur": "#7aa2ff", "accroche": "Regarder plus loin, aller plus loin" },
+    { "id": "numerique","nom": "Numérique", "icone": "ampoule", "couleur": "#b98cff", "accroche": "Des outils au service de chacun" }
   ],
   "inventions": [
     { "id": "eolien-flottant", "salle": "energie", "nom": "Éolienne offshore flottante", "annee": 2017, "type": "reel", "auteurs": "Equinor (parc Hywind Scotland)", "resume": "Des éoliennes posées sur des flotteurs ancrés au fond de la mer.", "impact": "On peut enfin produire de l'électricité en eaux profondes, là où le vent est le plus fort et le plus régulier." },
