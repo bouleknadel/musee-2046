@@ -41,6 +41,7 @@ Toutes les données sont dans **`public/data/inventions.json`**.
   - **pas de modération centrale** : personne ne peut exclure un visiteur ou supprimer un message. Une salle n'est connue que de ceux qui ont le code : ne partagez le lien qu'avec des amis ;
   - **rien n'est conservé après la visite** : pas d'historique du chat, pas de compte. Trystero utilise une identité éphémère (`identity: 'none'`, rien dans IndexedDB). Quand tout le monde a quitté la salle, elle n'existe plus ;
   - **l'adresse IP est visible des autres participants** : c'est le principe d'une connexion directe WebRTC. Les relais Nostr et les serveurs STUN publics utilisés par défaut par Trystero (Google, Cloudflare), qui aident à traverser les box, la voient aussi au moment de la mise en relation. Ces connexions n'ont lieu que si l'on crée ou rejoint une salle ;
+  - **il faut une page sécurisée (https ou localhost)** : Trystero chiffre la mise en relation avec `crypto.subtle`, que les navigateurs coupent en `http://`. Pour tester sur deux PC du même réseau, ouvrir le site en `http://192.168.x.x:5173` ne suffit pas : le 2e PC affiche alors un avertissement dans la fenêtre « Visiter avec des amis ». Utilisez la version en ligne (Netlify, en https) ou servez le site en https en local ;
   - 8 visiteurs maximum par salle (chaque navigateur est connecté à tous les autres) ; derrière certains réseaux d'entreprise très fermés, la connexion directe peut échouer, faute de serveur relais TURN.
 
 ### 🍃 EROOM (Numérique Essentiel)

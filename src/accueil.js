@@ -86,6 +86,14 @@ const statut = document.getElementById('amis-statut')
 const nettoyerCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
 const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
 let enSalle = false
+// La connexion pair-à-pair a besoin d'une page sécurisée : Trystero chiffre la mise en relation avec
+// crypto.subtle, que le navigateur coupe en http:// (sauf sur localhost). Sans ça, rien ne se connecte.
+const raisonSansP2P = () =>
+  !window.isSecureContext || !crypto.subtle
+    ? `La visite entre amis a besoin d'une adresse sécurisée (https://… ou localhost). Cette page est ouverte en ${location.protocol}//${location.host} : le navigateur y bloque le chiffrement de la connexion. Ouvrez le site en https.`
+    : !('RTCPeerConnection' in window)
+      ? 'Votre navigateur ne permet pas la connexion directe entre navigateurs (WebRTC désactivé).'
+      : ''
 let recherche = null // AbortController de la connexion en cours
 
 function choisirMode(mode) {
@@ -101,7 +109,7 @@ function ouvrirAmis(mode = 'creer', code = '') {
   if (enSalle) { document.querySelector('.groupe-copier')?.focus(); return }
   choisirMode(mode)
   if (code) champCode.value = code
-  erreur.textContent = ''
+  erreur.textContent = raisonSansP2P() // prévenir tout de suite plutôt qu'après 20 s de recherche
   statut.textContent = ''
   if (!dlg.open) dlg.showModal()
   // Lien d'invitation : le code est déjà là, il ne manque que le prénom
@@ -122,6 +130,7 @@ form.addEventListener('submit', async e => {
   if (!nom) { erreur.textContent = 'Indiquez votre prénom.'; champNom.focus(); return }
   if (code.length < 4) { erreur.textContent = 'Le code de salle doit faire 4 à 6 lettres ou chiffres.'; champCode.focus(); return }
   if (recherche) return // déjà en cours
+  if (raisonSansP2P()) { erreur.textContent = raisonSansP2P(); return }
   erreur.textContent = ''
   btnOk.disabled = true
   btnOk.textContent = rejoindre ? 'Recherche de la salle…' : 'Connexion…'
