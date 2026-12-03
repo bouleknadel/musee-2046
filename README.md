@@ -15,10 +15,10 @@ npm run build    # version de production dans dist/
 
 | Page | Fichier | Rôle |
 |---|---|---|
-| Accueil (hall 3D) | `index.html`, `src/accueil.js`, `src/hall3d.js` | Page de référence, hall 3D en Three.js |
+| Accueil (hall 3D) | `index.html`, `src/accueil.js`, `src/hall3d.js`, `src/hall-expo.js` | Page de référence, hall 3D en Three.js, visite à la première personne |
 | Salle | `salle.html?s=energie`, `src/salle.js` | Roue des inventions en CSS pur |
 | Fiche | `fiche.html?id=crispr`, `src/fiche.js` | Page texte, la plus légère |
-| Visite entre amis | `visite.html`, `src/visite.js` | Pair-à-pair (Trystero / WebRTC) |
+| Visite entre amis | `index.html?salle=CODE`, `src/multijoueur.js` | Multijoueur pair-à-pair dans le hall 3D (Trystero / WebRTC). `visite.html` ne fait plus que rediriger les anciens liens |
 | Data Detective | `verifier.html`, `src/verifier.js` | Vérification du nombre d'inventions |
 | Légal | `mentions-legales.html`, `confidentialite.html` | Conforme by design |
 
@@ -28,9 +28,20 @@ Toutes les données sont dans **`public/data/inventions.json`**.
 
 ### 🔌 Débranchez le serveur ! (AXOPEN)
 - **Aucun back-end.** Le site est 100 % statique (hébergement gratuit Netlify).
-- La visite entre amis utilise [Trystero](https://github.com/dmotz/trystero) : les navigateurs se trouvent grâce à des relais publics Nostr (signalisation uniquement), puis échangent **directement en WebRTC**.
-- Ce qui passe de pair à pair : le chat, l'œuvre regardée par le groupe (état partagé), le profil de chaque visiteur.
-- Coût d'infrastructure : **0 €**. *(à compléter : temps et code économisés, limites — modération, persistance, confiance)*
+- **Visite multijoueur en temps réel dans le hall 3D** : sur l'accueil, « Visiter avec des amis » crée une salle (ou la rejoint avec un code). Le lien d'invitation est `/?salle=CODE`. Chacun se promène au clavier et voit les autres sous forme de marqueurs lumineux (anneau au sol + losange qui indique où ils regardent), avec leur prénom.
+- **Ce qui passe de pair à pair (WebRTC, directement entre navigateurs)** :
+  - les **positions** : `x`, `z` et direction du regard, au plus 10 fois par seconde et seulement quand elles changent (`room.makeUserState('joueur', …)` : chacun ne peut modifier que son propre état) ;
+  - les **prénoms** (20 caractères max) et la couleur de chaque visiteur ;
+  - le **chat** (`room.makeAction('chat')`, 300 caractères max).
+  Tout ce qui est reçu est vérifié (nombres finis, position ramenée dans le musée, couleur connue) et affiché comme du texte, jamais comme du HTML.
+- **Rôle des relais Nostr : la signalisation uniquement.** [Trystero](https://github.com/dmotz/trystero) publie sur des relais publics Nostr de quoi se trouver (l'offre de connexion WebRTC, rangée sous un identifiant dérivé du nom de l'application et du code de la salle). Une fois les navigateurs connectés, les relais ne voient plus rien passer : ni positions, ni prénoms, ni messages.
+- **Sobriété** : Trystero (≈ 56 Ko gzip) est dans un fichier séparé, chargé seulement quand on crée ou rejoint une salle. Les visiteurs seuls ne le téléchargent jamais, et les pages Salle et Fiche ne changent pas.
+- **Coût d'hébergement : 0 €.** Pas de serveur de jeu, pas de base de données, pas de WebSocket à payer : les relais Nostr sont publics et gratuits, et l'échange se fait entre les navigateurs des visiteurs.
+- **Limites (assumées)** :
+  - **pas de modération centrale** : personne ne peut exclure un visiteur ou supprimer un message. Une salle n'est connue que de ceux qui ont le code : ne partagez le lien qu'avec des amis ;
+  - **rien n'est conservé après la visite** : pas d'historique du chat, pas de compte. Trystero utilise une identité éphémère (`identity: 'none'`, rien dans IndexedDB). Quand tout le monde a quitté la salle, elle n'existe plus ;
+  - **l'adresse IP est visible des autres participants** : c'est le principe d'une connexion directe WebRTC. Les relais Nostr et les serveurs STUN publics utilisés par défaut par Trystero (Google, Cloudflare), qui aident à traverser les box, la voient aussi au moment de la mise en relation. Ces connexions n'ont lieu que si l'on crée ou rejoint une salle ;
+  - 8 visiteurs maximum par salle (chaque navigateur est connecté à tous les autres) ; derrière certains réseaux d'entreprise très fermés, la connexion directe peut échouer, faute de serveur relais TURN.
 
 ### 🍃 EROOM (Numérique Essentiel)
 - Compteur visible sur toutes les pages : poids de la page et poids total de la visite (`src/eroom.js`).
