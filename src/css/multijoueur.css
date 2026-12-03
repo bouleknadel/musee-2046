@@ -1,0 +1,13 @@
+/* Visite entre amis : chargé seulement avec src/multijoueur.js (pas pour les visiteurs seuls) */
+
+/* Prénoms des autres visiteurs, au-dessus de leur marqueur (comme les étiquettes des portails) */
+.amis-labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+body.jeu .amis-labels { z-index: 29; }
+.ami-label {
+  position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: .4rem;
+  font: 600 .85rem var(--sans); color: var(--texte); white-space: nowrap;
+  padding: .3rem .75rem; border-radius: 999px;
+  background: rgba(7, 11, 24, .78); border: 1px solid var(--c);
+  box-shadow: 0 0 18px -4px var(--c);
+}
+.ami-label i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); }

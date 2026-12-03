@@ -28,6 +28,7 @@ const TOURNE = 1.9             // rotation au clavier (rad/s)
 const PITCH_MAX = THREE.MathUtils.degToRad(80)
 const PORTEE = 2.5             // distance d'interaction avec un socle ou un portail
 const TAILLE_CARTE = 168       // mini-carte (px CSS)
+const MAX_AMIS = 16            // marqueurs des autres visiteurs (la salle P2P en accepte 8)
 const DEPART = new THREE.Vector3(0, YEUX, 12) // entrée du hall, face au globe
 const CODES_JEU = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
@@ -491,6 +492,15 @@ export function createHall({ container, labels, salles, inventions = [], animate
       cctx.fillStyle = vues.has(so.inv.id) ? so.salle.couleur : 'rgba(169, 177, 201, .35)'
       cctx.fill()
     }
+    for (const a of amis.values()) {
+      cctx.beginPath()
+      cctx.arc(a.cx, a.cz, 1.3, 0, Math.PI * 2)
+      cctx.fillStyle = a.couleur
+      cctx.fill()
+      cctx.strokeStyle = '#070b18'
+      cctx.lineWidth = 0.5
+      cctx.stroke()
+    }
     euler.setFromQuaternion(camera.quaternion)
     cctx.translate(joueur.x, joueur.z)
     cctx.beginPath()
@@ -659,11 +669,70 @@ export function createHall({ container, labels, salles, inventions = [], animate
   addEventListener('resize', () => { resize(); demarrer() })
   resize()
 
+  const v = new THREE.Vector3()
   // ——— Autres visiteurs (visite entre amis) : positions reçues en P2P, interpolées à l'affichage ———
   // Les messages arrivent au plus 10 fois par seconde : on glisse en douceur vers la dernière position
   // reçue au lieu de sauter d'un point à l'autre.
-  const amis = new Map() // id → { nom, couleur, x, z, rot (cible), cx, cz, crot (affiché) }
+  const amis = new Map() // id → { nom, couleur, x, z, rot (cible), cx, cz, crot (affiché), label }
   let yawJoueur = 0
+
+  // Un marqueur lumineux par visiteur, pas d'avatar : anneau au sol + losange à hauteur des yeux,
+  // pointe vers l'avant (là où il regarde). Géométries et matériau partagés : 2 draw calls pour tous.
+  const geoAnneauAmi = new THREE.TorusGeometry(0.42, 0.035, 6, 48).rotateX(Math.PI / 2)
+  const geoLosange = new THREE.OctahedronGeometry(0.2)
+  {
+    const pos = geoLosange.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getZ(i) < -0.01) pos.setZ(i, pos.getZ(i) * 2.6) // pointe allongée vers -Z (l'avant)
+      pos.setY(i, pos.getY(i) * 0.75)
+    }
+    geoLosange.computeVertexNormals()
+  }
+  const matAmi = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const anneauxAmis = new THREE.InstancedMesh(geoAnneauAmi, matAmi, MAX_AMIS)
+  const losangesAmis = new THREE.InstancedMesh(geoLosange, matAmi, MAX_AMIS)
+  const couleurAmi = new THREE.Color()
+  for (const im of [anneauxAmis, losangesAmis]) {
+    for (let i = 0; i < MAX_AMIS; i++) im.setColorAt(i, couleurAmi.set(0xffffff))
+    im.count = 0
+    im.visible = false
+    im.frustumCulled = false // les instances bougent : pas de sphère englobante fixe
+    scene.add(im)
+  }
+  const mAmi = new THREE.Matrix4()
+  // Prénoms : étiquettes HTML (texte, donc jamais interprété comme du code), cachées derrière la caméra
+  const etiquettesAmis = document.createElement('div')
+  etiquettesAmis.className = 'amis-labels'
+  etiquettesAmis.setAttribute('aria-hidden', 'true') // la liste des visiteurs du HUD de groupe les annonce
+  document.body.append(etiquettesAmis)
+
+  function afficherAmis(t) {
+    let i = 0
+    for (const a of amis.values()) {
+      if (i >= MAX_AMIS) { a.label.style.display = 'none'; continue }
+      mAmi.makeRotationY(a.crot)
+      mAmi.setPosition(a.cx, 0.04, a.cz)
+      anneauxAmis.setMatrixAt(i, mAmi)
+      const y = YEUX + (animate ? Math.sin(t * 2 + i) * 0.05 : 0)
+      mAmi.setPosition(a.cx, y, a.cz)
+      losangesAmis.setMatrixAt(i, mAmi)
+      couleurAmi.set(a.couleur).multiplyScalar(1.6) // au-dessus de 1 : le bloom le fait briller
+      anneauxAmis.setColorAt(i, couleurAmi)
+      losangesAmis.setColorAt(i, couleurAmi)
+
+      v.set(a.cx, y + 0.5, a.cz).project(camera)
+      const visible = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
+      a.label.style.display = visible ? '' : 'none'
+      if (visible) a.label.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`
+      i++
+    }
+    for (const im of [anneauxAmis, losangesAmis]) {
+      im.count = i
+      im.visible = i > 0
+      im.instanceMatrix.needsUpdate = true
+      im.instanceColor.needsUpdate = true
+    }
+  }
   function majAmis(dt) {
     let bouge = false
     const k = amorti(10, dt)
@@ -683,21 +752,29 @@ export function createHall({ container, labels, salles, inventions = [], animate
       ramener(p) // position limitée aux zones du musée, quoi qu'envoie le pair
       let a = amis.get(id)
       if (!a) {
-        a = { cx: p.x, cz: p.z, crot: rot }
+        a = { cx: p.x, cz: p.z, crot: rot, label: document.createElement('span') }
+        a.label.className = 'ami-label'
+        a.label.append(document.createElement('i'), '')
+        etiquettesAmis.append(a.label)
         amis.set(id, a)
       } else if (Math.hypot(p.x - a.cx, p.z - a.cz) > 8) {
         a.cx = p.x // grand saut (retour au départ) : pas de glissade à travers les murs
         a.cz = p.z
       }
       Object.assign(a, { nom, couleur, x: p.x, z: p.z, rot })
+      a.label.lastChild.textContent = nom
+      a.label.style.setProperty('--c', couleur)
       demarrer()
     },
     retirer(id) {
-      if (amis.delete(id)) demarrer()
+      const a = amis.get(id)
+      if (!a) return
+      a.label.remove()
+      amis.delete(id)
+      demarrer()
     },
     vider() {
-      amis.clear()
-      demarrer()
+      for (const id of [...amis.keys()]) apiAmis.retirer(id)
     }
   }
   function inventionProche(x, z) {
@@ -709,7 +786,6 @@ export function createHall({ container, labels, salles, inventions = [], animate
     return best
   }
 
-  const v = new THREE.Vector3()
   function updateLabels() {
     for (const { g, label } of portals) {
       v.copy(g.position).setY(g.position.y + 1.5).project(camera)
@@ -801,6 +877,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
     tempsGlobe.value = t
     expo.tick(t, dt)
     const amisBougent = majAmis(dt)
+    afficherAmis(t)
     for (const { g } of portals) {
       const u = g.userData
       u.uniforms.uTime.value = t

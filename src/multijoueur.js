@@ -3,6 +3,7 @@
 // Trystero : les navigateurs se trouvent via des relais publics Nostr (signalisation seulement),
 // puis échangent DIRECTEMENT en WebRTC. Aucun serveur du musée ne voit passer les données.
 import { joinRoom } from 'trystero'
+import './css/multijoueur.css'
 
 const APP_ID = 'musee-2046.nuitdelinfo-2026'
 export const MAX_VISITEURS = 8
@@ -99,6 +100,6 @@ export async function rejoindreSalle({ code, nom, hall, inventions, onQuitter = 
     surChangement: f => { surChangement = f }
   }
   // Outil de vérification : /?debug
-  if (new URLSearchParams(location.search).has('debug')) window.__multi = session
+  if (new URLSearchParams(location.search).has('debug')) window.__multi = { ...session, hall }
   return session
 }
