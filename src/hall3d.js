@@ -243,6 +243,8 @@ export function createHall({ container, labels, salles, inventions = [], animate
   let regard = null // glisser pour regarder (tactile, ou souris sans verrouillage)
   let transition = null // passage en douceur d'une caméra à l'autre
   let navigation = false
+  let pauseSouris = false // libérer la souris sans quitter la visite (ex. pour écrire dans le chat)
+  let nouvelOnglet = false // visite entre amis : fiches et salles s'ouvrent à côté, sans quitter la salle P2P
   const euler = new THREE.Euler(0, 0, 0, 'YXZ')
   const pose = new THREE.PerspectiveCamera() // pose cible calculée avant d'être appliquée
   const vueDepart = new THREE.Quaternion() // regard de départ : vers le globe (-Z)
@@ -308,6 +310,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
   function entrer(g) {
     if (flying) return
     const url = `/salle.html?s=${g.userData.salle.id}`
+    if (nouvelOnglet) { ouvrirOnglet(url); return }
     navigation = true
     if (!animate) { location.href = url; return }
     const dir = g.position.clone().normalize()
@@ -397,8 +400,15 @@ export function createHall({ container, labels, salles, inventions = [], animate
   function agir() {
     if (!proche || flying) return
     if (proche.type === 'portail') { entrer(proche.g); return }
+    const url = `/fiche.html?id=${encodeURIComponent(proche.inv.id)}`
+    if (nouvelOnglet) { ouvrirOnglet(url); return }
     navigation = true
-    location.href = `/fiche.html?id=${encodeURIComponent(proche.inv.id)}`
+    location.href = url
+  }
+  function ouvrirOnglet(url) {
+    libererSouris()
+    touches.clear()
+    window.open(url, '_blank', 'noopener')
   }
 
   // ——— Mission : découvrir les salles (aucune donnée enregistrée) ———
@@ -519,6 +529,7 @@ export function createHall({ container, labels, salles, inventions = [], animate
 
   addEventListener('keydown', e => {
     if (mode !== 'jeu') return
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return // on écrit (chat)
     if (e.code === 'Escape') { quitterMusee(); return }
     if (e.code === 'KeyE' && !e.repeat) { agir(); return }
     if (CODES_JEU.has(e.code)) {
@@ -530,7 +541,15 @@ export function createHall({ container, labels, salles, inventions = [], animate
   addEventListener('blur', () => { touches.clear(); tactile.avant = tactile.recul = false })
 
   // Échap pendant le verrouillage : le navigateur libère le pointeur, on revient à l'orbite
-  controls.addEventListener('unlock', () => { if (!navigation) quitterMusee() })
+  controls.addEventListener('unlock', () => {
+    if (pauseSouris) { pauseSouris = false; return }
+    if (!navigation) quitterMusee()
+  })
+  function libererSouris() {
+    if (!controls.isLocked) return
+    pauseSouris = true
+    controls.unlock()
+  }
 
   function verrouiller() {
     if (!matchMedia('(pointer: fine)').matches || controls.isLocked) return
@@ -945,7 +964,10 @@ export function createHall({ container, labels, salles, inventions = [], animate
     // Visite entre amis (src/multijoueur.js)
     position: () => ({ x: joueur.x, z: joueur.z, rot: yawJoueur }),
     inventionProche,
-    amis: apiAmis
+    amis: apiAmis,
+    libererSouris,
+    enVisite: () => mode === 'jeu',
+    ouvrirDansNouvelOnglet: oui => { nouvelOnglet = !!oui }
   }
   return instance
 }

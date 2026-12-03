@@ -3,6 +3,7 @@
 // Trystero : les navigateurs se trouvent via des relais publics Nostr (signalisation seulement),
 // puis échangent DIRECTEMENT en WebRTC. Aucun serveur du musée ne voit passer les données.
 import { joinRoom } from 'trystero'
+import { icon } from './icons.js'
 import './css/multijoueur.css'
 
 const APP_ID = 'musee-2046.nuitdelinfo-2026'
@@ -28,7 +29,7 @@ function valide(e) {
 
 let session = null
 
-export async function rejoindreSalle({ code, nom, hall, inventions, onQuitter = () => {} }) {
+export async function rejoindreSalle({ code, nom, hall, onQuitter = () => {} }) {
   if (session) return session
   nom = nettoyerNom(nom)
   const room = joinRoom({
@@ -57,12 +58,179 @@ export async function rejoindreSalle({ code, nom, hall, inventions, onQuitter = 
   }
   const minuterie = setInterval(envoyer, ENVOI_MS)
 
+  // ——— HUD de groupe (haut gauche) : code, lien d'invitation, visiteurs connectés ———
+  const groupe = document.createElement('section')
+  groupe.className = 'groupe'
+  groupe.setAttribute('aria-labelledby', 'groupe-titre')
+  groupe.innerHTML = `
+    <h2 id="groupe-titre" class="groupe-titre">${icon('groupe')} Salle <span class="groupe-code"></span></h2>
+    <p class="groupe-statut"><span class="pastille" aria-hidden="true"></span> <span class="groupe-statut-texte"></span></p>
+    <ul class="groupe-liste" aria-label="Visiteurs connectés"></ul>
+    <div class="groupe-actions">
+      <button type="button" class="btn btn-ghost groupe-copier">Copier le lien d'invitation</button>
+      <button type="button" class="btn btn-ghost groupe-quitter">Quitter la salle</button>
+    </div>
+    <p class="groupe-lien" hidden></p>
+    <p class="sr-only groupe-annonce" aria-live="polite"></p>`
+  groupe.querySelector('.groupe-code').textContent = code
+  const $g = sel => groupe.querySelector(sel)
+  const lien = `${location.origin}/?salle=${code}`
+
+  $g('.groupe-copier').addEventListener('click', async () => {
+    const b = $g('.groupe-copier')
+    try {
+      await navigator.clipboard.writeText(lien)
+      b.textContent = 'Lien copié !'
+      annoncer('Lien d\'invitation copié.')
+      setTimeout(() => { b.textContent = 'Copier le lien d\'invitation' }, 2000)
+    } catch {
+      // Presse-papiers refusé : on affiche le lien pour le copier à la main
+      $g('.groupe-lien').hidden = false
+      $g('.groupe-lien').textContent = lien
+    }
+  })
+  $g('.groupe-quitter').addEventListener('click', () => quitter())
+  const annoncer = texte => { $g('.groupe-annonce').textContent = texte }
+
+  // Pendant la visite, le HUD flotte en haut à gauche ; en vue d'ensemble, il rejoint le texte d'accueil
+  function placer() {
+    const jeu = document.body.classList.contains('jeu')
+    groupe.classList.toggle('groupe-flottant', jeu)
+    const parent = jeu ? document.body : document.querySelector('.intro') || document.body
+    if (groupe.parentNode !== parent) parent.append(groupe)
+  }
+  const observateur = new MutationObserver(placer)
+  observateur.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  placer()
+
+  function pastilleNom(couleur, nom) {
+    const li = document.createElement('li')
+    const pastille = document.createElement('span')
+    pastille.className = 'pastille'
+    pastille.style.background = couleur
+    pastille.setAttribute('aria-hidden', 'true')
+    const n = document.createElement('span')
+    n.className = 'groupe-nom'
+    n.textContent = nom // textContent : un prénom n'est jamais interprété comme du HTML
+    li.append(pastille, n)
+    return li
+  }
+  function majListe() {
+    const items = [pastilleNom(moi.couleur, `${nom} (vous)`)]
+    for (const a of visiteurs.values()) {
+      const li = pastilleNom(a.couleur, a.nom)
+      if (a.regarde) {
+        const r = document.createElement('small')
+        r.textContent = `regarde : ${a.regarde}`
+        li.append(r)
+      }
+      items.push(li)
+    }
+    $g('.groupe-liste').replaceChildren(...items)
+    const seul = visiteurs.size === 0
+    groupe.classList.toggle('connecte', !seul)
+    $g('.groupe-statut-texte').textContent = seul
+      ? 'En attente d\'amis : partagez le lien'
+      : `Connexion directe P2P · ${visiteurs.size + 1} visiteurs`
+  }
+
+  // ——— Chat repliable (bas droite) : messages éphémères, jamais stockés ———
+  const chatEl = document.createElement('section')
+  chatEl.className = 'chat-amis'
+  chatEl.setAttribute('aria-label', 'Chat de la visite')
+  chatEl.innerHTML = `
+    <div id="chat-panneau" class="chat-panneau" hidden>
+      <div class="chat-messages" role="log" aria-live="polite"></div>
+      <form class="chat-form">
+        <label for="chat-msg" class="sr-only">Message (300 caractères maximum)</label>
+        <input id="chat-msg" maxlength="300" autocomplete="off" placeholder="Écrire un message…">
+        <button class="btn">Envoyer</button>
+      </form>
+    </div>
+    <button type="button" class="btn btn-ghost chat-bascule" aria-expanded="false" aria-controls="chat-panneau">
+      Chat <kbd>T</kbd> <span class="chat-non-lus" hidden></span>
+    </button>`
+  document.body.append(chatEl)
+  const $c = sel => chatEl.querySelector(sel)
+  let nonLus = 0
+  function ouvrirChat(ouvrir) {
+    $c('.chat-panneau').hidden = !ouvrir
+    $c('.chat-bascule').setAttribute('aria-expanded', String(ouvrir))
+    if (ouvrir) {
+      nonLus = 0
+      $c('.chat-non-lus').hidden = true
+      hall.libererSouris() // on garde la visite, la souris redevient un curseur
+      $c('#chat-msg').focus()
+    } else if (hall.enVisite()) document.querySelector('.jeu-hud')?.focus({ preventScroll: true })
+    else $c('.chat-bascule').focus()
+  }
+  $c('.chat-bascule').addEventListener('click', () => ouvrirChat($c('.chat-panneau').hidden))
+  $c('#chat-msg').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); ouvrirChat(false) }
+  })
+  // T : ouvrir le chat (sauf si on écrit déjà quelque part ou qu'une fenêtre est ouverte)
+  function raccourci(e) {
+    if (e.code !== 'KeyT' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog')) return
+    e.preventDefault()
+    ouvrirChat(true)
+  }
+  addEventListener('keydown', raccourci)
+  // Rappel de la touche dans la barre des touches de la visite
+  const toucheT = document.createElement('span')
+  toucheT.innerHTML = ' · <kbd>T</kbd> Discuter'
+  document.querySelector('.jeu-touches')?.append(toucheT)
+
+  function ajouterMessage(auteur, couleur, texte, systeme = false) {
+    const p = document.createElement('p')
+    if (systeme) p.className = 'chat-systeme'
+    if (auteur) {
+      const b = document.createElement('b')
+      b.style.color = couleur
+      b.textContent = auteur
+      p.append(b, ' ')
+    }
+    p.append(texte) // texte brut : échappé par construction
+    const liste = $c('.chat-messages')
+    liste.append(p)
+    while (liste.childElementCount > 100) liste.firstElementChild.remove()
+    liste.scrollTop = liste.scrollHeight
+    if ($c('.chat-panneau').hidden && !systeme) {
+      nonLus++
+      $c('.chat-non-lus').hidden = false
+      $c('.chat-non-lus').textContent = nonLus
+      $c('.chat-non-lus').setAttribute('aria-label', `${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}`)
+    }
+  }
+  const chat = room.makeAction('chat')
+  chat.onMessage((data, { userId }) => {
+    if (typeof data?.texte !== 'string') return
+    const texte = data.texte.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 300)
+    if (!texte) return
+    const ami = visiteurs.get(userId)
+    ajouterMessage(ami?.nom ?? 'Ami', ami?.couleur ?? '#ffd98a', texte)
+  })
+  $c('.chat-form').addEventListener('submit', e => {
+    e.preventDefault()
+    const champ = $c('#chat-msg')
+    const texte = champ.value.trim().slice(0, 300)
+    if (!texte) return
+    chat.send({ texte }).catch?.(() => {})
+    ajouterMessage(`${nom} (vous)`, moi.couleur, texte)
+    champ.value = ''
+  })
+  ajouterMessage('', '', `Vous êtes dans la salle ${code}. Partagez le lien d'invitation à vos amis.`, true)
+
   // ——— Les autres visiteurs ———
   const visiteurs = new Map() // userId → { nom, couleur, regarde }
-  let surChangement = () => {}
   function retirer(id) {
     hall.amis.retirer(id)
-    if (visiteurs.delete(id)) surChangement()
+    const ami = visiteurs.get(id)
+    if (!ami) return
+    visiteurs.delete(id)
+    annoncer(`${ami.nom} a quitté la visite.`)
+    ajouterMessage('', '', `${ami.nom} a quitté la visite.`, true)
+    majListe()
   }
   joueurs.onChange((val, ctx) => {
     if (ctx.self) return
@@ -72,33 +240,42 @@ export async function rejoindreSalle({ code, nom, hall, inventions, onQuitter = 
     hall.amis.maj(ctx.userId, { ...ami, x: val.x, z: val.z, rot: val.rot })
     const avant = visiteurs.get(ctx.userId)
     visiteurs.set(ctx.userId, ami)
+    if (!avant) {
+      annoncer(`${ami.nom} a rejoint la visite.`)
+      ajouterMessage('', '', `${ami.nom} a rejoint la visite.`, true)
+    }
     // Couleur déjà prise par un visiteur arrivé avant (identifiant plus petit) : j'en change
     if (ami.couleur === moi.couleur && monId && ctx.userId < monId) {
       const prises = new Set([...visiteurs.values()].map(a => a.couleur))
       moi.couleur = PALETTE.find(c => !prises.has(c)) ?? moi.couleur
+      majListe()
     }
-    if (!avant || avant.nom !== ami.nom || avant.couleur !== ami.couleur || avant.regarde !== ami.regarde) surChangement()
+    if (!avant || avant.nom !== ami.nom || avant.couleur !== ami.couleur || avant.regarde !== ami.regarde) majListe()
   }, { replay: true })
   room.onPeerLeave(({ userId }) => retirer(userId))
+  majListe()
+  hall.ouvrirDansNouvelOnglet(true) // fiches et salles à côté : on ne quitte pas la salle P2P
 
   async function quitter() {
     if (!session) return
     session = null
     clearInterval(minuterie)
     removeEventListener('pagehide', partir)
+    removeEventListener('keydown', raccourci)
+    observateur.disconnect()
+    groupe.remove()
+    chatEl.remove()
+    toucheT.remove()
     hall.amis.vider()
-    await room.leave()
+    hall.ouvrirDansNouvelOnglet(false)
     history.replaceState(null, '', '/')
     onQuitter()
+    await room.leave()
   }
   const partir = () => room.leave()
   addEventListener('pagehide', partir)
 
-  session = {
-    room, code, nom, visiteurs, quitter,
-    moi: () => moi,
-    surChangement: f => { surChangement = f }
-  }
+  session = { room, code, nom, visiteurs, quitter, moi: () => moi }
   // Outil de vérification : /?debug
   if (new URLSearchParams(location.search).has('debug')) window.__multi = { ...session, hall }
   return session

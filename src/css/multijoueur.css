@@ -11,3 +11,54 @@ body.jeu .amis-labels { z-index: 29; }
   box-shadow: 0 0 18px -4px var(--c);
 }
 .ami-label i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); }
+
+/* HUD de groupe : code de la salle, lien d'invitation, visiteurs connectés */
+.groupe {
+  margin-top: 1rem; padding: .8rem 1rem; border-radius: 14px; max-width: 360px;
+  background: rgba(7, 11, 24, .88); border: 1px solid var(--ligne); color: var(--texte); font-size: .85rem;
+}
+.intro .groupe { margin-bottom: 4.5rem; } /* vue d'ensemble : au-dessus du compteur EROOM */
+.groupe.groupe-flottant { position: fixed; top: 4.2rem; left: 1rem; z-index: 31; width: 270px; margin: 0; }
+.groupe-titre { display: flex; align-items: center; gap: .4rem; margin: 0 0 .3rem; font: 600 .95rem var(--sans); }
+.groupe-code { font: 700 1.05rem ui-monospace, monospace; letter-spacing: .18em; color: var(--or-clair); }
+.groupe-statut { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; color: var(--texte-doux); }
+.pastille { flex: none; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: #8a91a8; }
+.groupe-statut .pastille { box-shadow: 0 0 0 3px rgba(138, 145, 168, .25); }
+.groupe.connecte .groupe-statut .pastille { background: #3ddc84; box-shadow: 0 0 0 3px rgba(61, 220, 132, .25), 0 0 10px #3ddc84; }
+.groupe.connecte .groupe-statut { color: #9ff0c4; }
+.groupe-liste { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .3rem; max-height: 30vh; overflow-y: auto; }
+.groupe-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; }
+.groupe-liste small { flex-basis: 100%; padding-left: 1.2rem; color: var(--or-clair); font-size: .78rem; }
+.groupe-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.groupe-actions .btn { padding: .4rem .7rem; font-size: .8rem; }
+.groupe-lien { margin: .5rem 0 0; word-break: break-all; user-select: all; color: var(--or-clair); }
+
+/* Chat repliable (bas droite) */
+.chat-amis { position: fixed; right: 1rem; bottom: 1rem; z-index: 31; display: grid; justify-items: end; gap: .5rem; }
+.chat-bascule { padding: .5rem .9rem; background: rgba(7, 11, 24, .88); font-size: .85rem; }
+.chat-bascule kbd {
+  font: 600 .75rem var(--sans); padding: .05rem .35rem; border-radius: 4px;
+  border: 1px solid var(--ligne); color: var(--or-clair);
+}
+.chat-non-lus { min-width: 1.3rem; padding: 0 .35rem; border-radius: 999px; background: var(--or); color: var(--nuit); font-weight: 700; text-align: center; }
+.chat-panneau {
+  width: min(320px, calc(100vw - 2rem)); padding: .7rem; border-radius: 14px;
+  background: rgba(7, 11, 24, .94); border: 1px solid var(--or);
+}
+.chat-messages { height: 200px; overflow-y: auto; display: grid; align-content: start; gap: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
+.chat-messages p { margin: 0; }
+.chat-messages .chat-systeme { color: var(--texte-doux); font-style: italic; font-size: .8rem; }
+.chat-form { display: flex; gap: .4rem; margin-top: .5rem; }
+.chat-form input {
+  flex: 1; min-width: 0; padding: .5rem .6rem; border-radius: 8px; font: inherit;
+  border: 1px solid rgba(255, 255, 255, .3); background: var(--nuit); color: var(--texte);
+}
+.chat-form .btn { padding: .5rem .8rem; font-size: .85rem; }
+
+@media (pointer: coarse) {
+  .chat-bascule kbd { display: none; }
+}
+@media (max-width: 640px) {
+  .groupe.groupe-flottant { top: 3.8rem; width: auto; right: 7rem; }
+  .groupe.groupe-flottant .groupe-liste { max-height: 18vh; }
+}
