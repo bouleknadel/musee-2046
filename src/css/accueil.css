@@ -157,3 +157,27 @@ body.jeu .hall canvas { cursor: crosshair; touch-action: none; }
   .jeu-objet { top: auto; bottom: 7.5rem; left: 1rem; right: 6rem; width: auto; max-height: 45vh; }
   .jeu-mission { max-width: calc(100vw - 7rem); }
 }
+
+/* Fenêtre « Visiter avec des amis » (élément <dialog> natif : piège le focus, Échap ferme) */
+.dlg-amis {
+  width: min(460px, calc(100vw - 2rem)); padding: 1.4rem 1.6rem; border-radius: 16px;
+  background: var(--nuit-2); color: var(--texte); border: 1px solid var(--or);
+  box-shadow: 0 0 60px -20px var(--or);
+}
+.dlg-amis::backdrop { background: rgba(3, 5, 12, .7); backdrop-filter: blur(3px); }
+.dlg-amis h2 { margin: 0 0 .4rem; font-size: 1.5rem; }
+.dlg-intro { margin: 0 0 1rem; color: var(--texte-doux); font-size: .9rem; line-height: 1.45; }
+.dlg-amis label { display: block; margin: .8rem 0 .3rem; font-weight: 600; }
+.dlg-amis label small { font-weight: 400; color: var(--texte-doux); }
+.dlg-amis input:not([type="radio"]) {
+  width: 100%; padding: .65rem .75rem; border-radius: 8px; font: inherit;
+  border: 1px solid rgba(255, 255, 255, .3); background: var(--nuit); color: var(--texte);
+}
+.dlg-amis #amis-code { text-transform: uppercase; letter-spacing: .2em; font-family: ui-monospace, monospace; }
+.dlg-choix { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; padding: .5rem .8rem .7rem; border: 1px solid var(--ligne); border-radius: 10px; }
+.dlg-choix legend { padding: 0 .3rem; color: var(--texte-doux); font-size: .85rem; }
+.dlg-choix label { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-weight: 400; cursor: pointer; }
+.dlg-choix input { accent-color: var(--or); width: 1.05rem; height: 1.05rem; }
+.dlg-erreur { min-height: 1.2em; margin: .6rem 0 0; color: #ff9b9b; font-size: .88rem; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+.dlg-actions .btn:disabled { opacity: .7; cursor: progress; }

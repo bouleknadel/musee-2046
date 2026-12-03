@@ -17,7 +17,7 @@
     </a>
     <nav class="nav" aria-label="Navigation principale">
       <a href="/" aria-current="page">Accueil</a>
-      <a href="/visite.html">Visite entre amis</a>
+      <a href="/?amis" data-amis>Visite entre amis</a>
       <a href="/verifier.html">Vérifier nos chiffres</a>
       <a href="/confidentialite.html">Confidentialité</a>
     </nav>
@@ -34,7 +34,7 @@
       <p class="lead">Vous revenez de 2046. Avant que vos souvenirs ne s'effacent, venez découvrir les inventions et les découvertes qui ont changé notre monde.</p>
       <div class="actions">
         <a class="btn" id="commencer" href="/salle.html?s=energie"><svg class="i" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3l14 9-14 9z"/></svg> Commencer la visite</a>
-        <a class="btn btn-ghost" href="/visite.html"><svg class="i" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg> Visiter avec des amis</a>
+        <a class="btn btn-ghost" href="/?amis" data-amis><svg class="i" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg> Visiter avec des amis</a>
       </div>
       <p class="compteur">
         <strong id="nb-inventions">…</strong> inventions exposées
@@ -48,6 +48,30 @@
       <ul id="liste-salles"></ul>
     </nav>
   </main>
+
+  <!-- Visite entre amis : créer ou rejoindre une salle sans changer de page -->
+  <dialog id="dlg-amis" class="dlg-amis" aria-labelledby="dlg-amis-titre" aria-describedby="dlg-amis-intro">
+    <form id="form-amis" novalidate>
+      <h2 id="dlg-amis-titre">Visiter avec des amis</h2>
+      <p id="dlg-amis-intro" class="dlg-intro">Promenez-vous ensemble dans le hall 3D. Les navigateurs se connectent directement entre eux (pair-à-pair) : aucun serveur du musée ne voit passer vos déplacements ni vos messages.</p>
+      <fieldset class="dlg-choix">
+        <legend>Que voulez-vous faire ?</legend>
+        <label><input type="radio" name="mode" value="creer" checked> Créer une salle</label>
+        <label><input type="radio" name="mode" value="rejoindre"> Rejoindre une salle</label>
+      </fieldset>
+      <label for="amis-nom">Votre prénom</label>
+      <input id="amis-nom" name="nom" maxlength="20" autocomplete="given-name" required placeholder="ex. Ilyass">
+      <div id="bloc-code" hidden>
+        <label for="amis-code">Code de la salle <small>(4 à 6 lettres ou chiffres)</small></label>
+        <input id="amis-code" name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. MUS204">
+      </div>
+      <p id="amis-erreur" class="dlg-erreur" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="submit" class="btn" id="amis-ok">Créer la salle</button>
+        <button type="button" class="btn btn-ghost" id="amis-annuler">Annuler</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="footer">
     <a href="/mentions-legales.html">Mentions légales</a>

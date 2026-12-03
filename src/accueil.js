@@ -23,10 +23,13 @@ const info = document.getElementById('mode-info')
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const economie = navigator.connection?.saveData || qs.has('sobre')
 
-let hallLance = false
-async function lancer3D() {
-  if (hallLance) return // jamais deux halls (deux canvas) sur la même page
-  hallLance = true
+let hallPromesse = null
+// Jamais deux halls (deux canvas) sur la même page : on renvoie toujours le même
+function lancer3D() {
+  hallPromesse ??= creerHall().catch(err => { hallPromesse = null; throw err })
+  return hallPromesse
+}
+async function creerHall() {
   document.body.classList.remove('sobre')
   const { createHall } = await import('./hall3d.js')
   const hall = createHall({
@@ -52,6 +55,7 @@ async function lancer3D() {
   info.innerHTML = `<button type="button" id="btn-sobre">Passer en version simple (sans 3D)</button>`
   // Pas de reload : un rechargement démarre une nouvelle visite, donc relancerait la 3D
   document.getElementById('btn-sobre').onclick = () => { location.href = '/?sobre' }
+  return hall
 }
 
 if ((isFirstPage() || estRetourArriere()) && !economie) {
@@ -69,3 +73,72 @@ if ((isFirstPage() || estRetourArriere()) && !economie) {
 addEventListener('pageshow', e => {
   if (e.persisted && !economie) lancer3D()
 })
+
+// ——— Visite entre amis : créer ou rejoindre une salle, sans changer de page ———
+// Trystero (pair-à-pair) n'est téléchargé qu'au moment de créer ou rejoindre une salle.
+const dlg = document.getElementById('dlg-amis')
+const form = document.getElementById('form-amis')
+const champNom = document.getElementById('amis-nom')
+const champCode = document.getElementById('amis-code')
+const erreur = document.getElementById('amis-erreur')
+const btnOk = document.getElementById('amis-ok')
+const nettoyerCode = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
+let enSalle = false
+
+function choisirMode(mode) {
+  form.elements.mode.value = mode
+  const rejoindre = mode === 'rejoindre'
+  document.getElementById('bloc-code').hidden = !rejoindre
+  champCode.required = rejoindre
+  btnOk.textContent = rejoindre ? 'Rejoindre la salle' : 'Créer la salle'
+}
+for (const r of form.elements.mode) r.addEventListener('change', () => choisirMode(r.value))
+
+function ouvrirAmis(mode = 'creer', code = '') {
+  if (enSalle) { document.querySelector('.groupe-copier')?.focus(); return }
+  choisirMode(mode)
+  if (code) champCode.value = code
+  erreur.textContent = ''
+  if (!dlg.open) dlg.showModal()
+  // Lien d'invitation : le code est déjà là, il ne manque que le prénom
+  ;(mode === 'rejoindre' && code ? champNom : form.querySelector('input[name="mode"]:checked')).focus()
+}
+document.getElementById('amis-annuler').onclick = () => dlg.close()
+for (const a of document.querySelectorAll('[data-amis]')) {
+  a.addEventListener('click', e => { e.preventDefault(); ouvrirAmis() })
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault()
+  const nom = champNom.value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20)
+  const rejoindre = form.elements.mode.value === 'rejoindre'
+  const code = rejoindre ? nettoyerCode(champCode.value) : genCode()
+  if (!nom) { erreur.textContent = 'Indiquez votre prénom.'; champNom.focus(); return }
+  if (code.length < 4) { erreur.textContent = 'Le code de salle doit faire 4 à 6 lettres ou chiffres.'; champCode.focus(); return }
+  erreur.textContent = ''
+  btnOk.disabled = true
+  btnOk.textContent = 'Connexion…'
+  try {
+    const hall = await lancer3D()
+    const { rejoindreSalle } = await import('./multijoueur.js')
+    await rejoindreSalle({ code, nom, hall, inventions, onQuitter: () => { enSalle = false } })
+    enSalle = true
+    history.replaceState(null, '', `/?salle=${code}`) // recharger la page = rejoindre la même salle
+    dlg.close()
+    hall.entrerMusee() // visite libre directement (ZQSD/WASD)
+  } catch (err) {
+    console.warn(err)
+    erreur.textContent = 'Connexion impossible : la 3D ou la connexion pair-à-pair est indisponible. Réessayez.'
+  } finally {
+    btnOk.disabled = false
+    choisirMode(form.elements.mode.value)
+  }
+})
+
+// Lien d'invitation /?salle=CODE : la fenêtre « Rejoindre » s'ouvre pré-remplie. /?amis : « Créer ».
+if (qs.has('salle')) ouvrirAmis('rejoindre', nettoyerCode(qs.get('salle')))
+else if (qs.has('amis')) {
+  history.replaceState(null, '', '/')
+  ouvrirAmis('creer')
+}
