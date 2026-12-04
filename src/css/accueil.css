@@ -42,6 +42,10 @@ body.accueil {
 .compteur { color: var(--texte-doux); font-size: .95rem; }
 .compteur strong { color: var(--texte); font-size: 1.2rem; }
 .mode-info { font-size: .85rem; color: var(--texte-doux); }
+.partage { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .9rem; color: var(--texte-doux); }
+.partage a { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .75rem; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; color: var(--texte); text-decoration: none; background: rgba(7,11,24,.55); }
+.partage a:hover { background: rgba(255,255,255,.12); }
+.partage small { flex-basis: 100%; font-size: .78rem; }
 .mode-info button { font: inherit; color: var(--or-clair); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
 
 .salles h2 { margin: 0 0 .7rem; font-size: 1.15rem; }

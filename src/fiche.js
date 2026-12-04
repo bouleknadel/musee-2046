@@ -1,6 +1,7 @@
 import { loadData, qs, escapeHtml } from './data.js'
 import { initEroom } from './eroom.js'
 import { icon } from './icons.js'
+import { partage } from './partage.js'
 
 initEroom()
 
@@ -27,4 +28,5 @@ document.getElementById('fiche').innerHTML = `
   <div class="suite">
     <a class="btn" href="/fiche.html?id=${suivante.id}">Invention suivante ${icon('flecheDroite')}</a>
     <a class="btn btn-ghost" href="/salle.html?s=${salle.id}">Retour à la salle</a>
-  </div>`
+  </div>
+  ${partage(`/fiche.html?id=${inv.id}`, `${inv.nom}, au Musée 2046`)}`
