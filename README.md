@@ -1,9 +1,286 @@
-# 🏛️ Musée 2046
+# Musée 2046
 
-Un musée en ligne des réussites de l'Humanité, de 2006 à 2046 : des inventions réelles et des « souvenirs du futur ».
-Projet réalisé pendant la **Nuit de l'Info 2026**.
+Un musée en ligne des réussites de l'Humanité de 2006 à 2046, entre inventions réelles et « souvenirs du futur ».
 
-## Lancer le projet
+**Équipe localhost:212** · INSA Rouen Normandie · Nuit de l'Info 2026
+Mandour Ilyass, Bouleknadel Abderrahmane, Salim Elqalb Mohamed Ilyass, Marnissi Bilal, Mataich Walid
+
+| | |
+|---|---|
+| 🌐 **Site** | **https://musee-2046.netlify.app/** |
+| 📊 **Statistiques publiques (Umami)** | **https://cloud.umami.is/share/FP7Djr9gNZma2EzK** |
+| 💻 **Dépôt GitHub** | **https://github.com/bouleknadel/musee-2046** |
+
+---
+
+## Le sujet national
+
+**Le concept.** Le visiteur « revient de 2046 » et doit découvrir les inventions qui ont changé le monde avant que ses souvenirs ne s'effacent.
+- **Un accueil en 3D jouable.** Un hall avec un globe holographique et 5 portails, un par salle. On peut le survoler en vue d'ensemble, ou y entrer à la première personne avec **ZQSD / WASD** et la souris :
+  - les flèches font tourner ;
+  - <kbd>E</kbd> sert à interagir ;
+  - <kbd>Échap</kbd> fait quitter la visite.
+
+  Il y a une mission (« découvrir les 5 salles ») et une mini-carte. Les portails se dissolvent quand le visiteur reste inactif. Tout est généré par le code : aucun modèle 3D ni image à télécharger.
+- **5 salles** : Énergie, Santé, Climat, Espace, Numérique. Chaque salle présente ses inventions sur une roue en CSS.
+- **22 fiches d'inventions** : 13 réelles et 9 « souvenirs du futur » imaginaires, chacune avec son année, ses auteurs, un résumé et son impact. L'une des 22 est un doublon volontaire (voir Data Detective).
+
+**Le parcours du visiteur :**
+1. Accueil 3D.
+2. Une salle, en entrant dans un portail ou depuis la liste « Nos salles ».
+3. Une fiche : dans la salle, on fait tourner la roue (flèches ou clic) puis on choisit « Voir la fiche ». Dans le hall, on peut aussi appuyer sur <kbd>E</kbd> devant un socle.
+4. Invention suivante, ou retour à la salle.
+
+On peut aussi « Visiter avec des amis » : plusieurs visiteurs se promènent ensemble dans le hall, en pair-à-pair.
+
+**La stack, et pourquoi :**
+
+| Choix | Raison |
+|---|---|
+| **Vite** en mode multi-pages (`vite.config.js`) | Chaque page ne charge que ce dont elle a besoin. C'est la base du défi EROOM : une salle ou une fiche ne télécharge jamais la 3D |
+| **JavaScript et CSS sans framework** | Pas de runtime à envoyer au navigateur. Une fiche pèse 11 Ko compressée, données comprises |
+| **Three.js** | Seulement sur l'accueil, et chargé à la demande (`import()`). Le hall est entièrement procédural : géométries, shaders et textures sont dessinés par le code |
+| **Trystero** (WebRTC, signalisation par Nostr) | Du multijoueur sans serveur, ce qu'exige le défi AXOPEN. Le module n'est téléchargé qu'au moment de créer ou de rejoindre une salle |
+| **Netlify** | Hébergement statique gratuit, en HTTPS |
+
+---
+
+## Tester en 2 minutes
+
+| Défi | Où tester | Quoi regarder |
+|---|---|---|
+| 🔌 **Débranchez le serveur !** (AXOPEN) | [Accueil](https://musee-2046.netlify.app/), bouton **« Visiter avec des amis »**, sur 2 appareils | Créez une salle et ouvrez le lien d'invitation sur un 2e appareil. Les deux visiteurs se voient bouger et peuvent discuter. Dans DevTools > Réseau > WS, seuls 5 relais Nostr apparaissent, et seulement à ce moment-là |
+| 🍃 **EROOM** (Numérique Essentiel) | [Accueil](https://musee-2046.netlify.app/?nouvelle-visite), puis [une salle](https://musee-2046.netlify.app/salle.html?s=energie), puis [une fiche](https://musee-2046.netlify.app/fiche.html?id=crispr), en suivant les liens | Le **compteur en bas à gauche** : poids de la page, poids de la visite, et comparaison avec la page précédente (≤ 2/3, ou seuil de 30 Ko) |
+| 🔍 **Data Detective** (BGH) | « **22** inventions exposées » sur l'accueil, puis [Vérifier ce chiffre](https://musee-2046.netlify.app/verifier.html) | La règle de calcul, le doublon « Vaccin à ARN messager » (22 → 21), l'année manquante, les boutons « Accepter » et « Laisser à vérifier », l'historique |
+| 🌿 **GreenSkill** (Salvia) | Dossier [`greenskill/`](greenskill/), commande `node .claude/skills/greenskill-analyser/scripts/scan.mjs src` | Le skill `greenskill-analyser`, le score 50 → 63/100 (76 → 96 après tri), les rapports avant/après mesurés |
+| 🔒 **Conforme by design** (IUT Bayonne) | [Page témoin](https://musee-2046.netlify.app/fiche.html?id=crispr), puis [statistiques publiques](https://cloud.umami.is/share/FP7Djr9gNZma2EzK) | Votre visite apparaît dans les statistiques. DevTools > Application > Cookies est **vide**. Aucun bandeau. [PDF de 4 pages](docs/conforme-by-design.pdf) |
+
+---
+
+## 🔌 Débranchez le serveur ! (AXOPEN)
+
+### Ce qu'on a fait
+
+Une **visite multijoueur en temps réel dans le hall 3D**, sans aucun serveur à nous.
+
+**Architecture :**
+- le site est **100 % statique** (HTML, CSS, JS et un fichier JSON servis par Netlify) ;
+- **aucun back-end** : pas d'API, pas de base de données, pas de serveur WebSocket ;
+- les navigateurs se connectent **directement entre eux en WebRTC**, grâce à [Trystero](https://github.com/dmotz/trystero) ;
+- **les relais Nostr ne servent qu'à se trouver.** Trystero y publie une offre de connexion chiffrée, rangée sous un identifiant haché dérivé de l'application et du code de salle. Une fois les navigateurs connectés, plus rien ne passe par les relais.
+
+```
+ Navigateur A ──(1) offre chiffrée──▶ 5 relais Nostr publics ◀──(1)── Navigateur B
+      │                                                                   │
+      └────────────(2) WebRTC direct, chiffré (DTLS) ─────────────────────┘
+                 positions · prénoms · couleurs · chat
+```
+
+**Ce qui passe de pair à pair :**
+- les **positions** (`x`, `z`) et la direction du regard, au plus 10 fois par seconde et seulement quand elles changent. Chacun ne peut modifier que son propre état (`makeUserState`) ;
+- les **prénoms** (20 caractères au plus) et la couleur de chaque visiteur ;
+- le **chat** (`makeAction('chat')`, 300 caractères au plus).
+
+Tout ce qui est reçu est vérifié (types, nombres finis, position dans le musée, couleur connue) et affiché comme du texte, jamais comme du HTML. Une salle accueille 8 visiteurs au plus.
+
+![Visite entre amis en pair-à-pair dans le hall 3D](docs/captures/visite-p2p.png)
+
+### Comment tester (2 appareils)
+
+1. **Appareil 1** : ouvrez https://musee-2046.netlify.app/, cliquez sur **« Visiter avec des amis »**, entrez un prénom, puis **« Créer la salle »**.
+2. Cliquez sur **« Copier le lien d'invitation »**. Le lien a la forme `https://musee-2046.netlify.app/?salle=CODE`.
+3. **Appareil 2** : ouvrez ce lien. Le code est déjà rempli : entrez un prénom, puis **« Rejoindre la salle »**.
+4. Promenez-vous (ZQSD / WASD) : chacun voit l'autre sous forme d'anneau au sol et de losange qui indique où il regarde, avec son prénom. La liste des visiteurs indique « Connexion directe P2P ».
+5. Ouvrez le chat avec la touche <kbd>T</kbd>.
+6. **« Quitter la salle »** coupe les connexions.
+
+Le site doit être ouvert en **https** : le navigateur coupe le chiffrement nécessaire en `http://`. En local, sur deux PC, utilisez `npm run dev:reseau` (voir [Lancer en local](#lancer-en-local)).
+
+### Ce qu'on a économisé par rapport à une architecture classique
+
+Il s'agit d'**estimations**, pas de mesures. Une version classique aurait demandé :
+- **Un serveur temps réel** (Node.js + WebSocket ou Socket.IO) avec gestion des salles, diffusion des positions et du chat, validation des messages et reconnexions. Nous l'estimons à **200 à 400 lignes de code serveur**, plus la configuration de déploiement, la supervision et les mises à jour de sécurité. Soit environ **une journée de travail**, puis une maintenance tant que le site existe.
+- **Une base de données**, si l'on avait voulu garder les salles ou l'historique du chat. Ici, il n'y a rien à stocker, sauvegarder ou protéger.
+- **Une API**, pour créer ou rejoindre une salle. Ici, le code de salle suffit : il est généré dans le navigateur.
+
+Le code client (`src/multijoueur.js`, 312 lignes) aurait été nécessaire dans les deux cas.
+
+### Coût d'hébergement : 0 €
+
+- Netlify héberge gratuitement le site statique.
+- Les relais Nostr et les serveurs STUN sont publics et gratuits.
+- Il n'y a ni serveur de jeu ni base de données à payer, et aucune machine ne tourne quand personne ne visite.
+
+### Ce que ça rend aux utilisateurs
+
+- **Leurs données ne passent par aucun serveur à nous** : déplacements, prénoms et messages vont directement d'un navigateur à l'autre.
+- **Pas de compte**, et **rien n'est conservé** après la visite.
+- **Une latence plus faible**, puisque la connexion est directe.
+- **La sobriété** : Trystero (56 Ko compressé) n'est téléchargé que par ceux qui créent ou rejoignent une salle.
+
+### Limites assumées
+
+- **Pas de modération centrale** : personne ne peut exclure un visiteur ni supprimer un message. Une salle n'est connue que de ceux qui ont le code.
+- **Rien n'est conservé** : pas d'historique du chat. Quand tout le monde est parti, la salle n'existe plus.
+- **L'adresse IP est visible des autres participants**, c'est le principe d'une connexion directe. Les relais Nostr et les serveurs STUN (Google, Cloudflare) la voient aussi au moment de la mise en relation. La fenêtre « Visiter avec des amis » le dit.
+- **Dépendance aux relais publics** : si les 5 relais choisis sont tous indisponibles, les visiteurs ne peuvent pas se trouver.
+- **Certains réseaux bloquent WebRTC** (réseaux d'entreprise très fermés) : sans serveur relais TURN, la connexion directe peut alors échouer.
+
+**Fichiers :** `src/multijoueur.js` (salle, état partagé, chat, validation), `src/accueil.js` (fenêtre « Visiter avec des amis »), `src/hall3d.js` (marqueurs des amis), `src/css/multijoueur.css`.
+
+---
+
+## 🍃 EROOM (Numérique Essentiel)
+
+### Ce qu'on a fait
+
+- **Seuil choisi : 30 Ko.** Chaque page doit peser au plus 2/3 de la précédente, ou au plus 30 Ko.
+- **Un compteur visible sur toutes les pages**, en bas à gauche (`src/eroom.js`). Il affiche :
+  - le poids de la page ;
+  - le poids total de la visite ;
+  - un statut : « Page de référence », « −X % vs page précédente » ou « Seuil atteint (≤ 30 Ko) ».
+
+  Si la règle n'est pas respectée, une icône d'alerte s'affiche et le cadre devient orange.
+
+  Il mesure ce que le navigateur a réellement transféré (API Performance), y compris ce qui se charge après coup (3D, données).
+
+### Le parcours mesuré
+
+Mesure faite avec `npm run build`, compression gzip niveau 9. Une page comprend le HTML, le CSS, le JS et `inventions.json`.
+
+| Page | Poids | Règle |
+|---|---:|---|
+| Accueil avec la 3D | **169,5 Ko** (page 17,2 Ko + 3D 152,3 Ko) | page de référence |
+| Salle (`/salle.html?s=energie`) | **11,8 Ko** | −93 %, ≤ 2/3 et ≤ 30 Ko ✔ |
+| Fiche (`/fiche.html?id=crispr`) | **11,1 Ko** | ≤ 30 Ko ✔ |
+| Retour à l'accueil par un lien (version sobre) | **17,2 Ko** | ≤ 30 Ko ✔ |
+
+- Sur Netlify, le compteur peut afficher un peu moins : le serveur compresse aussi en brotli.
+- Le script de statistiques Umami (4,4 Ko, voir Conforme by design) vient d'un autre domaine. Le navigateur ne donne pas sa taille au compteur. Même en l'ajoutant, la salle fait 16,1 Ko et la fiche 15,5 Ko : toujours sous 30 Ko.
+
+### Pourquoi l'accueil n'est pas gonflé artificiellement
+
+La 3D est **la** fonctionnalité de l'accueil : la visite en WASD, la mission, la mini-carte et le multijoueur vivent dedans. Elle n'est pas là pour faire « maigrir » les pages suivantes. Elle est en plus économe :
+- elle est générée par le code : aucun modèle ni texture à télécharger ;
+- elle n'est chargée **qu'à la première page de la visite** ;
+- elle n'est jamais chargée avec `?sobre`, ni si le navigateur demande d'économiser les données (`saveData`) ;
+- le multijoueur (56 Ko) n'est chargé que si l'on crée ou rejoint une salle.
+
+### Le retour à l'accueil
+
+- **Par un lien** (logo, « Accueil ») : l'accueil s'affiche en **version sobre**, sans 3D, à 17,2 Ko. Ainsi, la page reste sous le seuil. Un bouton « Revoir la 3D » permet de la relancer si on le souhaite.
+- **Par le bouton Retour** du navigateur : la 3D revient, car elle est déjà en cache. Le compteur affiche « Retour en arrière (déjà en cache) » et ne recompte pas la page.
+
+### Comment tester
+
+1. Ouvrez https://musee-2046.netlify.app/?nouvelle-visite. Le paramètre remet le compteur à zéro.
+2. Cliquez sur une salle, puis sur une invention.
+3. Lisez le compteur à chaque page, puis revenez à l'accueil par le logo.
+
+**Fichiers :** `src/eroom.js` (mesure et compteur), `src/accueil.js` (choix 3D ou version sobre), `vite.config.js` (une entrée par page).
+
+---
+
+## 🔍 Data Detective (BGH)
+
+### Ce qu'on a fait
+
+- **Résultat contrôlé** : « **22** inventions exposées » sur l'accueil.
+- **Règle de calcul**, expliquée sur la page : chiffre affiché = nombre de lignes de `/data/inventions.json`, moins les doublons dont la correction a été acceptée.
+  - Un **doublon**, ce sont deux lignes avec le même nom et la même année.
+  - Une ligne **incomplète**, c'est une ligne sans année.
+- **Les anomalies**, volontaires et laissées dans les données :
+  - **Doublon** : « Vaccin à ARN messager » (2020) apparaît deux fois, lignes `arnm` et `arnm-bis`. Le chiffre compte une invention de trop : 22 au lieu de 21.
+  - **Année manquante** : « Traducteur universel hors-ligne » (`traducteur-offline`). La ligne reste comptée, mais elle est signalée.
+
+### Comment tester
+
+1. Sur l'accueil, lisez « 22 inventions exposées », puis cliquez sur **« Vérifier ce chiffre »**, ou ouvrez https://musee-2046.netlify.app/verifier.html.
+2. Regardez les deux chiffres (22 affichés, 21 après correction), la règle, et le tableau des données sources : doublon et année manquante y sont surlignés.
+3. Tapez un motif, puis choisissez :
+   - **« Accepter la correction »** : l'accueil affiche **21**, et la salle Santé passe de 5 à 4 inventions ;
+   - **« Laisser à vérifier »** : le chiffre reste à 22.
+4. **Historique** : chaque décision est listée avec sa date, son choix et son motif. La dernière décision fait foi, et on peut changer d'avis.
+
+Les décisions restent dans votre navigateur (`localStorage`). Pour rejouer de zéro, utilisez **« Effacer mes données locales »** dans la [politique de confidentialité](https://musee-2046.netlify.app/confidentialite.html#effacer).
+
+**Fichiers :** `verifier.html`, `src/verifier.js` (détection, règle, décisions), `src/data.js` (décisions appliquées au chiffre), `public/data/inventions.json` (données, anomalies comprises).
+
+---
+
+## 🌿 GreenSkill (Salvia)
+
+### Ce qu'on a fait
+
+Un **skill Claude, `greenskill-analyser`**, qui détecte et corrige le code qui fait consommer trop de ressources (CPU, mémoire, réseau, E/S, GPU), puis **mesure le gain**. Il contient :
+- une méthode en 6 étapes ;
+- un format de rapport obligatoire et des règles de sécurité (ne rien casser, ni l'accessibilité, ni les contraintes du projet) ;
+- 4 catalogues de motifs : JS/web, Three.js, réseau/P2P, et C#/Python/Java/SQL ;
+- un guide de mesure ;
+- un **scan automatique sans dépendance** (`scripts/scan.mjs`, score sur 100).
+
+**Où est le skill :**
+- [`greenskill/greenskill-analyser/`](greenskill/greenskill-analyser/) : la version livrée ;
+- `.claude/skills/greenskill-analyser/` : la copie installée dans ce dépôt.
+
+### Installer et appeler
+
+```bash
+cp -r greenskill/greenskill-analyser ~/.claude/skills/          # pour tous vos projets
+node .claude/skills/greenskill-analyser/scripts/scan.mjs src    # le scan seul : tableau + score /100
+```
+
+Dans Claude Code :
+- `/greenskill-analyser src/hall3d.js` ;
+- ou une demande comme « Réduis la consommation de la boucle de rendu ».
+
+### Résultat sur le musée
+
+- **Score GreenSkill : 50 → 63/100** en brut, **76 → 96/100** après tri. Le tri écarte 18 faux positifs vérifiés et justifiés dans le code ; le score brut reste affiché.
+- L'exemple volontairement mauvais (`greenskill/exemples/mauvais.js`) fait 0/100.
+
+Les 3 corrections majeures, mesurées :
+1. **Tampons GPU des marqueurs d'amis** : ils ne sont renvoyés à la carte graphique que s'ils changent. Avec un ami à l'écran, on passe de 39-45 à **55 images/s**.
+2. **Boucle de rendu en pause quand on ne la voit pas** : fenêtre « Visite entre amis » ouverte, 345 → **0** rendus/s ; mouvement réduit au repos, 60 → **0** image/s.
+3. **Mini-carte et étiquettes mises à jour seulement quand elles changent** : mini-carte au repos, 29 → **0** redessins/s ; écritures de style des étiquettes, environ 570 → 105/s (avec `translate` au lieu de `left`/`top`).
+
+**Pour aller plus loin :** [`greenskill/README.md`](greenskill/README.md), [`rapport-avant.md`](greenskill/rapport-avant.md), [`rapport-apres.md`](greenskill/rapport-apres.md), et le banc de mesure `greenskill/banc-3d.html` (avec `npm run dev`).
+
+---
+
+## 🔒 Conforme by design (IUT Bayonne)
+
+### Ce qu'on a fait
+
+- **Zéro cookie, zéro bandeau** : le site n'utilise aucun traceur soumis à consentement. Le stockage local sert seulement des fonctions demandées et ne quitte pas le navigateur :
+  - le compteur EROOM ;
+  - les décisions Data Detective ;
+  - votre éventuel refus des statistiques.
+- **Mesure d'audience Umami Cloud**, sans cookie, avec des statistiques stockées dans l'**Union européenne** et conservées 6 mois. Elle est **exemptée de consentement** selon les conditions de la CNIL : finalité unique, données agrégées, pas de recoupement. C'est la seule ressource externe du site :
+  - elle ne compte que `musee-2046.netlify.app` ;
+  - le code des salles de visite entre amis est retiré des adresses envoyées ;
+  - un **droit d'opposition** en un clic, réversible, dans la politique de confidentialité, affiche l'état actuel.
+- **Partage par simples liens** vers LinkedIn, X et Facebook, sur l'accueil et sur chaque fiche. Il n'y a aucun script ni widget de réseau social : rien n'est chargé avant le clic.
+- **Documents écrits à partir du code** : un inventaire de chaque donnée et de chaque requête, puis les documents légaux et le registre des traitements.
+
+### Comment tester
+
+1. Ouvrez la **page témoin** https://musee-2046.netlify.app/fiche.html?id=crispr, puis les [statistiques publiques](https://cloud.umami.is/share/FP7Djr9gNZma2EzK) : la visite apparaît. Un bloqueur de publicité qui bloque `cloud.umami.is` l'en empêche.
+2. DevTools > **Application > Cookies** : la liste est vide.
+3. DevTools > **Réseau** : seuls `cloud.umami.is` et `gateway.umami.is` sont appelés. Les relais Nostr ne le sont que pendant une visite entre amis.
+4. [Politique de confidentialité](https://musee-2046.netlify.app/confidentialite.html#statistiques) : cliquez sur « Ne pas être compté dans les statistiques », puis changez de page. Il n'y a plus aucun envoi `/api/send`.
+
+**Documents :**
+- [Mentions légales](https://musee-2046.netlify.app/mentions-legales.html) (`mentions-legales.html`) ;
+- [Politique de confidentialité](https://musee-2046.netlify.app/confidentialite.html) (`confidentialite.html`) ;
+- [Inventaire RGPD du code](docs/inventaire-rgpd.md), avec la vérification ;
+- [Dossier pour le jury, PDF de 4 pages](docs/conforme-by-design.pdf) : registre des traitements, justifications et preuves.
+
+**Fichiers :** `src/confidentialite.js` (opposition, effacement), `src/partage.js` (liens de partage), balise Umami en tête de chaque page HTML.
+
+---
+
+## Lancer en local
 
 ```bash
 npm install
@@ -11,73 +288,62 @@ npm run dev      # http://localhost:5173
 npm run build    # version de production dans dist/
 ```
 
-### Tester la visite entre amis sur deux PC du même réseau
+Pour tester la visite entre amis sur deux PC du même réseau, lancez `npm run dev:reseau`. Il sert le site en https avec un certificat auto-signé, à accepter une fois par PC. Ouvrez ensuite l'adresse `Network: https://192.168.x.x:5173/` sur les deux PC.
 
-La connexion pair-à-pair exige une page sécurisée (https ou localhost) : `http://192.168.x.x` ne marche pas.
+---
 
-```bash
-npm run dev:reseau       # https, accessible depuis le réseau local (ou : npm run build && npm run preview:reseau)
+## Structure du projet
+
+```text
+musee-2046/
+├── index.html              Accueil : hall 3D, liste des salles, fenêtre « Visiter avec des amis », partage
+├── salle.html              Une salle (?s=energie|sante|climat|espace|numerique) : roue des inventions
+├── fiche.html              Une fiche (?id=crispr…) : texte, invention suivante, partage
+├── verifier.html           Data Detective : règle de calcul, anomalies, décisions, historique
+├── mentions-legales.html   Éditeur, responsable de la publication, hébergeur, contenus
+├── confidentialite.html    Traitements, droits, opposition aux statistiques, effacement des données locales
+├── visite.html             Redirige les anciens liens de visite vers l'accueil
+├── public/data/
+│   └── inventions.json     Les 5 salles et les 22 inventions (anomalies volontaires comprises)
+├── src/
+│   ├── accueil.js          Accueil : compteur d'inventions, 3D ou version sobre, visite entre amis
+│   ├── hall3d.js           Hall 3D (Three.js) : orbite, visite ZQSD/WASD, mission, mini-carte, amis
+│   ├── hall-expo.js        Ailes d'exposition et socles des inventions dans le hall
+│   ├── multijoueur.js      Visite entre amis en pair-à-pair (Trystero) : positions, prénoms, chat
+│   ├── salle.js, fiche.js  Pages salle et fiche
+│   ├── verifier.js         Data Detective
+│   ├── data.js             Chargement des données et décisions Data Detective
+│   ├── eroom.js            Compteur EROOM (poids de la page et de la visite)
+│   ├── partage.js          Liens de partage LinkedIn, X, Facebook
+│   ├── confidentialite.js  Opposition aux statistiques, effacement des données locales
+│   ├── icons.js            Icônes SVG écrites dans le code (pas de police d'icônes)
+│   └── css/                base.css (commun), accueil.css, salle.css, multijoueur.css
+├── greenskill/             Défi GreenSkill : skill, exemple, banc de mesure, rapports
+├── docs/                   Conforme by design : inventaire RGPD, dossier PDF, captures
+├── vite.config.js          Une entrée par page (multi-pages)
+└── netlify.toml            Build et publication de dist/
 ```
 
-1. Vite affiche les adresses `Network: https://192.168.x.x:5173/` : ouvrez celle du Wi-Fi **sur les deux PC** (y compris celui qui lance le serveur, pour être sur la même adresse).
-2. Le certificat est auto-signé (créé en local, rien n'est envoyé) : le navigateur affiche un avertissement, cliquez sur « Paramètres avancés » puis « Continuer vers le site », une fois par PC.
-3. Si le pare-feu Windows le demande, autorisez Node.js sur les réseaux privés.
-4. PC 1 : « Visiter avec des amis » → Créer. PC 2 : Rejoindre avec le code (ou le lien d'invitation).
+---
 
-## Pages
+## Accessibilité
 
-| Page | Fichier | Rôle |
-|---|---|---|
-| Accueil (hall 3D) | `index.html`, `src/accueil.js`, `src/hall3d.js`, `src/hall-expo.js` | Page de référence, hall 3D en Three.js, visite à la première personne |
-| Salle | `salle.html?s=energie`, `src/salle.js` | Roue des inventions en CSS pur |
-| Fiche | `fiche.html?id=crispr`, `src/fiche.js` | Page texte, la plus légère |
-| Visite entre amis | `index.html?salle=CODE`, `src/multijoueur.js` | Multijoueur pair-à-pair dans le hall 3D (Trystero / WebRTC). `visite.html` ne fait plus que rediriger les anciens liens |
-| Data Detective | `verifier.html`, `src/verifier.js` | Vérification du nombre d'inventions |
-| Légal | `mentions-legales.html`, `confidentialite.html` | Conforme by design |
-
-Toutes les données sont dans **`public/data/inventions.json`**.
-
-## Défis
-
-### 🔌 Débranchez le serveur ! (AXOPEN)
-- **Aucun back-end.** Le site est 100 % statique (hébergement gratuit Netlify).
-- **Visite multijoueur en temps réel dans le hall 3D** : sur l'accueil, « Visiter avec des amis » crée une salle (ou la rejoint avec un code). Le lien d'invitation est `/?salle=CODE`. Chacun se promène au clavier et voit les autres sous forme de marqueurs lumineux (anneau au sol + losange qui indique où ils regardent), avec leur prénom.
-- **Ce qui passe de pair à pair (WebRTC, directement entre navigateurs)** :
-  - les **positions** : `x`, `z` et direction du regard, au plus 10 fois par seconde et seulement quand elles changent (`room.makeUserState('joueur', …)` : chacun ne peut modifier que son propre état) ;
-  - les **prénoms** (20 caractères max) et la couleur de chaque visiteur ;
-  - le **chat** (`room.makeAction('chat')`, 300 caractères max).
-  Tout ce qui est reçu est vérifié (nombres finis, position ramenée dans le musée, couleur connue) et affiché comme du texte, jamais comme du HTML.
-- **Rôle des relais Nostr : la signalisation uniquement.** [Trystero](https://github.com/dmotz/trystero) publie sur des relais publics Nostr de quoi se trouver (l'offre de connexion WebRTC, rangée sous un identifiant dérivé du nom de l'application et du code de la salle). Une fois les navigateurs connectés, les relais ne voient plus rien passer : ni positions, ni prénoms, ni messages.
-- **Sobriété** : Trystero (≈ 56 Ko gzip) est dans un fichier séparé, chargé seulement quand on crée ou rejoint une salle. Les visiteurs seuls ne le téléchargent jamais, et les pages Salle et Fiche ne changent pas.
-- **Coût d'hébergement : 0 €.** Pas de serveur de jeu, pas de base de données, pas de WebSocket à payer : les relais Nostr sont publics et gratuits, et l'échange se fait entre les navigateurs des visiteurs.
-- **Limites (assumées)** :
-  - **pas de modération centrale** : personne ne peut exclure un visiteur ou supprimer un message. Une salle n'est connue que de ceux qui ont le code : ne partagez le lien qu'avec des amis ;
-  - **rien n'est conservé après la visite** : pas d'historique du chat, pas de compte. Trystero utilise une identité éphémère (`identity: 'none'`, rien dans IndexedDB). Quand tout le monde a quitté la salle, elle n'existe plus ;
-  - **l'adresse IP est visible des autres participants** : c'est le principe d'une connexion directe WebRTC. Les relais Nostr et les serveurs STUN publics utilisés par défaut par Trystero (Google, Cloudflare), qui aident à traverser les box, la voient aussi au moment de la mise en relation. Ces connexions n'ont lieu que si l'on crée ou rejoint une salle ;
-  - **il faut une page sécurisée (https ou localhost)** : Trystero chiffre la mise en relation avec `crypto.subtle`, que les navigateurs coupent en `http://`. Pour tester sur deux PC du même réseau, ouvrir le site en `http://192.168.x.x:5173` ne suffit pas : le 2e PC affiche alors un avertissement dans la fenêtre « Visiter avec des amis ». Utilisez la version en ligne (Netlify, en https) ou `npm run dev:reseau` (voir « Lancer le projet ») ;
-  - 8 visiteurs maximum par salle (chaque navigateur est connecté à tous les autres) ; derrière certains réseaux d'entreprise très fermés, la connexion directe peut échouer, faute de serveur relais TURN.
-
-### 🍃 EROOM (Numérique Essentiel)
-- Compteur visible sur toutes les pages : poids de la page et poids total de la visite (`src/eroom.js`).
-- **Seuil minimum : 30 Ko.**
-- Parcours : accueil 3D (~140 Ko) → salle (~7 Ko) → fiche (~5 Ko).
-- La 3D n'est chargée qu'à la 1re page de la visite. En revenant à l'accueil, la version sobre s'affiche pour respecter la règle des 2/3.
-
-### 🔍 Data Detective (BGH)
-- Résultat contrôlé : « X inventions exposées » sur l'accueil.
-- Contrôle : détection des doublons (même nom + même année) et des lignes sans année.
-- L'utilisateur accepte la correction ou laisse l'anomalie à vérifier, avec un motif. L'historique est consultable sur `/verifier.html`.
-
-### 🌿 GreenSkill (Salvia)
-- Skill Claude `greenskill-analyser` : scan automatique sans dépendance, catalogues de motifs (JS/web, Three.js, réseau/P2P, C#/Python/Java/SQL), corrections AVANT/APRÈS et gain mesuré. Installé dans `.claude/skills/`, livré dans [`greenskill/`](greenskill/).
-- Appliqué au musée : score 50 → 63/100 brut (76 → 96/100 après tri des faux positifs). En plus, avec un ami à l'écran, on passe de 39-45 à 55 images/s, et la 3D s'arrête sous la fenêtre « Visite entre amis » et au repos en mouvement réduit. Voir [`greenskill/rapport-apres.md`](greenskill/rapport-apres.md).
-
-### 🔒 Conforme by design (IUT Bayonne)
-- **Zéro cookie, zéro bandeau** : aucun traceur soumis à consentement. Le stockage local (compteur EROOM, décisions Data Detective, refus des statistiques) reste dans le navigateur.
-- **Mesure d'audience Umami Cloud**, sans cookie : seule ressource externe. Elle est limitée au domaine public, et le code de salle est retiré des adresses envoyées. Droit d'opposition par un bouton dans la [politique de confidentialité](confidentialite.html). [Statistiques publiques](https://cloud.umami.is/share/FP7Djr9gNZma2EzK). Page témoin : `/fiche.html?id=crispr`.
-- **Partage** LinkedIn, X et Facebook par de simples liens : rien n'est chargé avant le clic.
-- Documents :
-  - [inventaire du code](docs/inventaire-rgpd.md), avec la vérification ;
-  - [mentions légales](mentions-legales.html) ;
-  - [politique de confidentialité](confidentialite.html) ;
-  - dossier pour le jury, 4 pages : [PDF](docs/conforme-by-design.pdf), à partir de [conforme-by-design.html](docs/conforme-by-design.html).
+- **Clavier**, avec un focus toujours visible (contour doré) :
+  - lien « Aller au contenu » ;
+  - les portails du hall sont aussi des liens HTML qu'on atteint avec <kbd>Tab</kbd> ;
+  - la visite se fait entièrement au clavier : ZQSD / WASD, flèches, <kbd>E</kbd>, <kbd>Échap</kbd> ;
+  - le chat s'ouvre avec <kbd>T</kbd> ;
+  - la fenêtre « Visiter avec des amis » est une vraie boîte de dialogue (`<dialog>`).
+- **Version simple sans 3D** : lien « Passer en version simple (sans 3D) » sur l'accueil, ou `/?sobre`. Elle s'affiche aussi automatiquement si le navigateur demande d'économiser les données.
+- **`prefers-reduced-motion`** : les animations CSS sont coupées. La 3D ne tourne plus toute seule : elle ne se redessine que quand le visiteur bouge.
+- **Contrastes** (WCAG AA), calculés sur le fond du site `#070b18` :
+  - texte 16,6:1 ;
+  - texte secondaire 9,2:1 ;
+  - liens 14,5:1 ;
+  - boutons dorés 10:1.
+- **Lecteurs d'écran** :
+  - le canvas 3D est masqué (`aria-hidden`), et la liste « Nos salles » donne le même accès ;
+  - les annonces se font en `aria-live` : arrivée d'un ami, mission, objet regardé ;
+  - le chat est en `role="log"` ;
+  - toutes les icônes sont décoratives (`aria-hidden`), et les boutons sans texte ont un `aria-label`.
+- **Tout le site est en français** (`lang="fr"`).
