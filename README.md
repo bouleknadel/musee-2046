@@ -1,5 +1,7 @@
 # Musée 2046
 
+[![Vidéo de démonstration du Musée 2046 (2 min 08) : cliquez pour la voir](docs/demo/apercu.png)](docs/demo/musee-2046-demo.mp4)
+
 Un musée en ligne des réussites de l'Humanité de 2006 à 2046, entre inventions réelles et « souvenirs du futur ».
 
 **Équipe localhost:212** · INSA Rouen Normandie · Nuit de l'Info 2026
@@ -42,6 +44,45 @@ On peut aussi « Visiter avec des amis » : plusieurs visiteurs se promènent en
 | **Three.js** | Seulement sur l'accueil, et chargé à la demande (`import()`). Le hall est entièrement procédural : géométries, shaders et textures sont dessinés par le code |
 | **Trystero** (WebRTC, signalisation par Nostr) | Du multijoueur sans serveur, ce qu'exige le défi AXOPEN. Le module n'est téléchargé qu'au moment de créer ou de rejoindre une salle |
 | **Netlify** | Hébergement statique gratuit, en HTTPS |
+
+---
+
+## Vidéo de démonstration
+
+**[docs/demo/musee-2046-demo.mp4](docs/demo/musee-2046-demo.mp4)**. Elle dure 2 min 08 et pèse 8,6 Mo (H.264, 1280×720, 30 images/s, sans son). Elle montre le site et les 5 défis, avec des sous-titres en français.
+
+| Minutage | Séquence | Ce qu'on voit |
+|---|---|---|
+| 0:00 | Titre | Musée 2046, Nuit de l'Info 2026, équipe localhost:212 |
+| 0:03 | Le hall 3D | La caméra tourne autour du globe. Le visiteur ne bouge plus : « Vos souvenirs du futur s'effacent ». La souris bouge et les portails reviennent |
+| 0:20 | Visite libre au clavier | « Entrer dans le musée », marche jusqu'à un socle, panneau « Objet historique », touche <kbd>E</kbd> vers la fiche |
+| 0:33 | EROOM | Accueil, portail, salle (la roue tourne avec les flèches), « Voir la fiche ». Zoom sur le compteur à chaque page : 171 Ko, 12 Ko, 11,3 Ko « Seuil atteint » |
+| 0:52 | Débranchez le serveur (AXOPEN) | Écran partagé : Ilyass crée une salle, Walid la rejoint par le lien d'invitation. Ils se voient bouger avec leur prénom et échangent dans le chat |
+| 1:14 | Data Detective | « 22 inventions », « Vérifier ce chiffre », doublon du vaccin ARNm, motif, « Accepter la correction », historique, retour à l'accueil : « 21 » |
+| 1:31 | Conforme by design | Politique de confidentialité, « Ne pas être compté », liens de partage, puis la liste des cookies des 8 navigateurs du tournage : 0 |
+| 1:46 | GreenSkill | Sortie du scan `scan.mjs src`, puis le score 50 → 63/100 (96/100 après tri) |
+| 2:03 | Fin | Liens du site, des statistiques et du dépôt, membres de l'équipe |
+
+Les poids de la séquence EROOM sont ceux qu'affichait le compteur du site pendant le tournage. Ils sont proches, sans être identiques, des mesures du tableau [EROOM](#-eroom-numérique-essentiel).
+
+La vidéo est **entièrement automatisée**. Les scripts sont dans `tools/video/`, hors du site : ils n'entrent pas dans le build et ne changent le poids d'aucune page.
+
+- `tournage.mjs` construit la version de production (`vite build`, puis `vite preview`).
+  - Il pilote Chrome avec Playwright et filme chaque séquence dans un navigateur neuf (stockage vide).
+  - Pendant le tournage, il bloque les requêtes vers Umami, pour ne pas fausser nos statistiques.
+- `montage.mjs` assemble les plans avec ffmpeg :
+  - cartons de titre ;
+  - sous-titres en police système ;
+  - zooms sur le compteur ;
+  - écran partagé ;
+  - fondus de 0,4 s ;
+  - encodage sous 10 Mo.
+
+Pas de musique.
+
+```bash
+node tools/video/tournage.mjs && node tools/video/montage.mjs   # Playwright (devDependency), Chrome et ffmpeg
+```
 
 ---
 
@@ -319,7 +360,8 @@ musee-2046/
 │   ├── icons.js            Icônes SVG écrites dans le code (pas de police d'icônes)
 │   └── css/                base.css (commun), accueil.css, salle.css, multijoueur.css
 ├── greenskill/             Défi GreenSkill : skill, exemple, banc de mesure, rapports
-├── docs/                   Conforme by design : inventaire RGPD, dossier PDF, captures
+├── docs/                   Conforme by design : inventaire RGPD, dossier PDF, captures ; vidéo de démonstration (demo/)
+├── tools/video/            Tournage (Playwright) et montage (ffmpeg) de la vidéo, hors du site
 ├── vite.config.js          Une entrée par page (multi-pages)
 └── netlify.toml            Build et publication de dist/
 ```
