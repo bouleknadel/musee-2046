@@ -5,30 +5,179 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9" data-domains="musee-2046.netlify.app"></script>
   <title>Politique de confidentialité — Musée 2046</title>
+  <meta name="description" content="Ce que le Musée 2046 fait de vos données : aucun cookie, statistiques Umami sans cookie avec droit d'opposition, visite entre amis en pair-à-pair.">
   <link rel="stylesheet" href="/src/css/base.css">
-  <style>.doc{max-width:760px;margin:0 auto;padding:0 1.2rem 2rem}.todo{color:#ffb74d}td,th{border-bottom:1px solid rgba(255,255,255,.1);padding:.4rem;text-align:left;vertical-align:top}table{border-collapse:collapse;font-size:.9rem}</style>
+  <style>
+    .doc{max-width:780px;margin:0 auto;padding:0 1.2rem 2rem}
+    .maj{color:var(--texte-doux);font-size:.9rem}
+    .resume{border-left:3px solid var(--or);padding:.2rem 0 .2rem 1rem}
+    .traitement{border:1px solid var(--ligne);border-radius:12px;padding:.2rem 1.2rem 1rem;margin:1.4rem 0}
+    .traitement dl{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:.5rem 1rem;margin:0}
+    .traitement dt{color:var(--or-clair);font-weight:600}
+    .traitement dd{margin:0}
+    .action{background:rgba(255,255,255,.05);border-radius:10px;padding:.8rem 1rem;margin:1rem 0}
+    .action p{margin:.4rem 0}
+    @media (max-width:560px){.traitement dl{grid-template-columns:1fr}.traitement dd{margin-bottom:.4rem}}
+  </style>
 </head>
 <body>
+  <a class="sr-only" href="#contenu">Aller au contenu</a>
   <header class="topbar"><a class="logo" href="/"><span class="logo-mark"><svg class="i" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/></svg></span><span><strong>Musée 2046</strong></span></a></header>
-  <main class="doc">
+  <main class="doc" id="contenu">
     <h1>Politique de confidentialité</h1>
-    <p class="todo"><svg class="i" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3zM12 9v4M12 17h.01"/></svg> Brouillon à compléter en fin de nuit (défi Conforme by design). Chaque ligne doit correspondre à ce que fait vraiment le site.</p>
-    <p>Le Musée 2046 ne dépose <strong>aucun cookie</strong> et n'utilise <strong>aucune police, vidéo ou bibliothèque chargée depuis un site tiers</strong>.</p>
-    <h2>Ce que le site enregistre dans votre navigateur</h2>
-    <table>
-      <tr><th>Donnée</th><th>Où</th><th>Pourquoi</th><th>Durée</th></tr>
-      <tr><td>Poids des pages visitées</td><td>sessionStorage</td><td>Compteur EROOM affiché en bas de page</td><td>Effacé à la fermeture de l'onglet</td></tr>
-      <tr><td>Décisions Data Detective (choix + motif)</td><td>localStorage</td><td>Garder l'historique que vous avez demandé</td><td>Jusqu'à suppression par vous</td></tr>
-    </table>
-    <h2>Visite entre amis (pair-à-pair)</h2>
-    <p>Les messages et l'œuvre choisie passent directement entre les navigateurs des participants, sans serveur du musée. Pour se trouver, les navigateurs utilisent des relais publics Nostr : ceux-ci voient votre adresse IP et un identifiant technique de salle, pas le contenu des messages. En pair-à-pair, votre adresse IP est aussi visible des autres participants.</p>
-    <h2 id="statistiques">Mesure d'audience (Umami)</h2>
-    <p>Le site compte ses visites avec Umami Cloud, sans cookie. Vous pouvez refuser d'être compté : votre choix est enregistré dans votre navigateur (clé <code>umami.disabled</code>), et le script Umami n'envoie alors plus rien.</p>
-    <p id="umami-etat" aria-live="polite"></p>
-    <p><button type="button" class="btn" id="umami-bouton">Ne pas être compté dans les statistiques</button></p>
-    <h2 class="todo">[À ajouter : mesure d'audience Umami, boutons de partage, bases légales, durées, droits, contact]</h2>
+    <p class="maj">Dernière mise à jour : 4 décembre 2026. Ce texte décrit ce que fait réellement le site : il a été écrit à partir de l'inventaire de son code.</p>
+
+    <div class="resume">
+      <p><strong>En bref :</strong></p>
+      <ul>
+        <li><strong>Aucun cookie</strong>, aucune publicité, aucun compte : c'est pour cela qu'il n'y a <strong>pas de bandeau cookies</strong>.</li>
+        <li>Les visites sont comptées par <strong>Umami</strong>, sans cookie, avec des statistiques agrégées. Vous pouvez <a href="#statistiques">refuser d'être compté</a>.</li>
+        <li>Le compteur EROOM et les décisions Data Detective restent <strong>dans votre navigateur</strong> : rien n'est envoyé.</li>
+        <li>La <strong>visite entre amis</strong> passe directement entre les navigateurs (pair-à-pair) : votre prénom, votre position et vos messages ne sont gardés nulle part. Votre adresse IP est visible des autres participants.</li>
+        <li>Les boutons de partage sont de simples liens : rien n'est transmis aux réseaux sociaux <strong>avant votre clic</strong>.</li>
+      </ul>
+    </div>
+
+    <h2>Responsable du traitement</h2>
+    <p>L'équipe <strong>localhost:212</strong> (Nuit de l'Info 2026, étudiants de l'INSA Rouen Normandie), représentée par Salim Elqalb Mohamed Ilyass, responsable de la publication. Contact : <a href="mailto:salimelqalb.ilyass@gmail.com">salimelqalb.ilyass@gmail.com</a>. Voir aussi les <a href="/mentions-legales.html">mentions légales</a>.</p>
+
+    <h2>Les traitements, un par un</h2>
+
+    <section class="traitement" aria-labelledby="t-hebergement">
+      <h3 id="t-hebergement">1. Hébergement du site (Netlify)</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Vous envoyer les pages du site et le protéger (sécurité, diagnostic des pannes).</dd>
+        <dt>Base légale</dt><dd>Intérêt légitime de l'équipe à faire fonctionner et à sécuriser le site (RGPD, art. 6.1.f).</dd>
+        <dt>Données</dt><dd>Journaux techniques du serveur, comme pour tout site web : adresse IP, date et heure, page demandée, navigateur (User-Agent), site d'où vous venez.</dd>
+        <dt>Durée</dt><dd>Fixée par Netlify. Sa politique de confidentialité ne donne pas de durée chiffrée : les données sont gardées le temps nécessaire à leur finalité ou à ses obligations légales. L'équipe n'exploite pas ces journaux.</dd>
+        <dt>Destinataires</dt><dd><strong>Netlify, Inc.</strong>, hébergeur et sous-traitant, à San Francisco (États-Unis), avec un réseau de serveurs dans le monde entier. Netlify adhère au cadre de protection des données UE–États-Unis (Data Privacy Framework) et utilise les clauses contractuelles types de la Commission européenne.</dd>
+        <dt>Consentement</dt><dd>Non nécessaire : ces journaux sont indispensables pour qu'un site web fonctionne, et Netlify ne dépose aucun cookie sur ce site.</dd>
+      </dl>
+    </section>
+
+    <section class="traitement" aria-labelledby="statistiques">
+      <h3 id="statistiques">2. Mesure d'audience (Umami)</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Compter les visites et les pages vues, pour savoir ce qui intéresse les visiteurs et améliorer le musée. Rien d'autre : ni publicité, ni profil, ni suivi sur d'autres sites.</dd>
+        <dt>Base légale</dt><dd>Intérêt légitime de l'équipe à mesurer la fréquentation de son site (RGPD, art. 6.1.f).</dd>
+        <dt>Données</dt><dd>À chaque page vue, le script Umami envoie l'adresse de la page, son titre, le site d'où vous venez, la langue de votre navigateur et la taille de votre écran. Umami Cloud reçoit aussi votre adresse IP et votre User-Agent. Il en déduit le navigateur, le système, le type d'appareil et le pays, la région et la ville approximatifs. Pour regrouper les pages d'une même visite sans cookie, il calcule un identifiant par hachage (identifiant du site, adresse IP, User-Agent et un sel qui change chaque mois). D'après Umami, l'adresse IP n'est pas enregistrée dans les statistiques. Le tableau de bord d'Umami peut montrer le parcours d'une visite (pages vues, pays, navigateur), sans nom ni adresse IP. L'équipe n'utilise que les chiffres d'ensemble, et seuls ces chiffres agrégés sont publics, sur <a href="https://cloud.umami.is/share/FP7Djr9gNZma2EzK">la page de statistiques du musée</a>.</dd>
+        <dt>Durée</dt><dd>6 mois pour les statistiques (offre « Hobby » d'Umami Cloud), donc moins que les 25 mois maximum fixés par la CNIL. Votre choix d'opposition reste dans votre navigateur jusqu'à ce que vous le retiriez.</dd>
+        <dt>Destinataires</dt><dd><strong>Umami Software, Inc.</strong> (Umami Cloud), sous-traitant, 28 Geary St, Suite 650 #243, San Francisco, Californie, États-Unis. Les statistiques sont stockées dans la région de données de notre compte : [À VÉRIFIER : Union européenne ou États-Unis]. Le script est distribué par Cloudflare et Vercel, sur un réseau mondial. Les transferts hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne (accord de sous-traitance d'Umami). Les statistiques ne sont transmises à personne d'autre.</dd>
+        <dt>Consentement</dt><dd>
+          <p>Non nécessaire. Umami ne dépose aucun cookie, mais son script lit des informations de votre navigateur : c'est un accès à votre terminal au sens de l'article 82 de la loi Informatique et Libertés. Il est exempté de consentement parce qu'il respecte les conditions de la CNIL pour la mesure d'audience :</p>
+          <ul>
+            <li>finalité limitée à la mesure d'audience du seul Musée 2046 ;</li>
+            <li>résultats utilisés et publiés seulement sous forme de statistiques agrégées ;</li>
+            <li>pas de recoupement avec d'autres données, pas de suivi sur d'autres sites, pas de transmission à des tiers ;</li>
+            <li>localisation pas plus précise que la ville ;</li>
+            <li>conservation de moins de 25 mois ;</li>
+            <li>information sur cette page et droit d'opposition ci-dessous.</li>
+          </ul>
+          <p>Le script ne compte que les visites du site public <code>musee-2046.netlify.app</code>.</p>
+        </dd>
+      </dl>
+      <div class="action">
+        <p><strong>Droit d'opposition :</strong> votre refus est enregistré dans votre navigateur (clé <code>umami.disabled</code> du <code>localStorage</code>). Le script Umami n'envoie alors plus rien, à partir de la page suivante. Il faut refaire ce choix sur chaque navigateur, et après avoir effacé les données du site dans les réglages du navigateur.</p>
+        <p id="umami-etat" aria-live="polite"></p>
+        <p><button type="button" class="btn" id="umami-bouton">Ne pas être compté dans les statistiques</button></p>
+      </div>
+    </section>
+
+    <section class="traitement" aria-labelledby="t-eroom">
+      <h3 id="t-eroom">3. Compteur EROOM</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Afficher en bas de chaque page son poids et le poids total de votre visite (défi EROOM de sobriété numérique).</dd>
+        <dt>Base légale</dt><dd>Intérêt légitime : faire fonctionner une fonction du site que vous voyez sur chaque page (RGPD, art. 6.1.f).</dd>
+        <dt>Données</dt><dd>La liste des pages vues pendant la visite (ex. <code>/fiche.html?id=crispr</code>) et leur poids en octets. Elle est stockée dans votre navigateur seulement (<code>sessionStorage</code>, clé <code>musee2046.eroom</code>).</dd>
+        <dt>Durée</dt><dd>Jusqu'à la fermeture de l'onglet. Le compteur repart aussi à zéro quand vous rechargez la page ou arrivez depuis un autre site.</dd>
+        <dt>Destinataires</dt><dd>Aucun : rien n'est envoyé.</dd>
+        <dt>Consentement</dt><dd>Non nécessaire : ce stockage sert uniquement à afficher le compteur EROOM, une fonction du site que vous voyez sur chaque page, et rien n'en sort (loi Informatique et Libertés, art. 82).</dd>
+      </dl>
+    </section>
+
+    <section class="traitement" aria-labelledby="t-detective">
+      <h3 id="t-detective">4. Décisions Data Detective</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Garder les décisions que vous prenez sur la page <a href="/verifier.html">Data Detective</a> (accepter la correction d'un doublon ou le laisser à vérifier), pour les appliquer au compteur d'inventions et vous montrer leur historique.</dd>
+        <dt>Base légale</dt><dd>Exécution du service que vous demandez en cliquant (RGPD, art. 6.1.b).</dd>
+        <dt>Données</dt><dd>Pour chaque décision : l'identifiant du doublon, votre choix, le motif que vous avez tapé et la date. Elles sont stockées dans votre navigateur seulement (<code>localStorage</code>, clé <code>musee2046.detective.decisions</code>). N'écrivez pas d'information personnelle dans le motif.</dd>
+        <dt>Durée</dt><dd>Jusqu'à ce que vous les effaciez : bouton ci-dessous, ou réglages de votre navigateur.</dd>
+        <dt>Destinataires</dt><dd>Aucun : rien n'est envoyé.</dd>
+        <dt>Consentement</dt><dd>Non nécessaire : stockage strictement nécessaire au service que vous demandez (loi Informatique et Libertés, art. 82).</dd>
+      </dl>
+    </section>
+
+    <section class="traitement" aria-labelledby="amis">
+      <h3 id="amis">5. Visite entre amis (pair-à-pair)</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Visiter le hall 3D à plusieurs : voir les autres visiteurs et discuter avec eux.</dd>
+        <dt>Base légale</dt><dd>Exécution du service que vous demandez : rien ne se passe tant que vous n'avez pas cliqué sur « Créer » ou « Rejoindre » une salle (RGPD, art. 6.1.b).</dd>
+        <dt>Données</dt><dd>
+          <ul>
+            <li>Votre <strong>prénom</strong> (20 caractères au plus) et la couleur attribuée.</li>
+            <li>Votre <strong>position</strong> dans le hall et la direction de votre regard (au plus 10 fois par seconde, seulement quand vous bougez).</li>
+            <li>Vos <strong>messages</strong> du chat (300 caractères au plus).</li>
+            <li>Votre <strong>adresse IP</strong>, nécessaire à la connexion directe.</li>
+            <li>Le code de la salle.</li>
+          </ul>
+        </dd>
+        <dt>Durée</dt><dd>Le temps de la visite. Le site ne garde rien : pas d'historique du chat, pas de compte, rien dans votre navigateur (identité Trystero éphémère, en mémoire seulement). Quand tout le monde a quitté la salle, elle n'existe plus. Un participant peut bien sûr recopier ce qu'il voit à l'écran.</dd>
+        <dt>Destinataires</dt><dd>
+          <ul>
+            <li><strong>Les autres participants de la salle</strong> (8 au plus) reçoivent directement, sans serveur intermédiaire, votre prénom, votre couleur, votre position et vos messages. Ils voient aussi votre adresse IP : c'est le principe d'une connexion directe (WebRTC, chiffrée entre les navigateurs).</li>
+            <li><strong>5 relais Nostr publics</strong> servent seulement à la mise en relation : <code>relay.nostr.com</code>, <code>relay.masize.com</code>, <code>relay.primal.net</code>, <code>nostr.chaima.info</code>, <code>relay.guggero.org</code>. Ils voient votre adresse IP et des messages de connexion chiffrés, rangés sous un identifiant de salle haché, mais jamais votre prénom, votre position ni vos messages. Ces messages sont de type « éphémère » : les relais ne sont pas censés les conserver. Ces relais sont gérés par des tiers, sans contrat avec nous, dans des pays non publiés.</li>
+            <li><strong>Serveurs STUN de Google et de Cloudflare</strong> (États-Unis, réseau mondial) : ils indiquent à votre navigateur son adresse publique, et voient donc votre adresse IP.</li>
+          </ul>
+          Ces connexions n'ont lieu que si vous créez ou rejoignez une salle. Le code (Trystero) n'est même pas téléchargé avant.
+        </dd>
+        <dt>Consentement</dt><dd>Non nécessaire au sens de l'article 82 : rien n'est stocké dans votre navigateur. Vous décidez de lancer la visite, et vous pouvez la quitter à tout moment (« Quitter la salle »). Il n'y a pas de modération centrale : ne partagez le code ou le lien qu'avec des personnes de confiance.</dd>
+      </dl>
+    </section>
+
+    <section class="traitement" aria-labelledby="t-partage">
+      <h3 id="t-partage">6. Boutons de partage (LinkedIn, X, Facebook)</h3>
+      <dl>
+        <dt>Finalité</dt><dd>Vous permettre de partager une fiche ou le musée.</dd>
+        <dt>Base légale</dt><dd>Aucune donnée n'est traitée par le site : ce sont de simples liens.</dd>
+        <dt>Données</dt><dd>Aucune avant le clic : aucun script, bouton ni image n'est chargé depuis ces réseaux. Au clic, votre navigateur ouvre le site du réseau dans un nouvel onglet, avec l'adresse de la page à partager. Le lien n'envoie pas l'adresse de la page d'où vous venez (<code>rel="noreferrer"</code>).</dd>
+        <dt>Durée</dt><dd>Sans objet pour le site.</dd>
+        <dt>Destinataires</dt><dd>Après votre clic seulement : LinkedIn, X ou Facebook, selon leurs propres politiques de confidentialité (cookies et compte compris).</dd>
+        <dt>Consentement</dt><dd>Non nécessaire : rien n'est lu ni écrit dans votre navigateur par ces réseaux tant que vous ne cliquez pas.</dd>
+      </dl>
+    </section>
+
+    <h2>Ce que le site ne fait pas</h2>
+    <p>Pas de cookie, pas de publicité, pas de compte ni de formulaire de contact, pas de police, de vidéo ou de bibliothèque chargée depuis un autre site, pas de bouton « J'aime » ou de widget de réseau social, pas de géolocalisation, pas de caméra ni de micro. Aucune décision automatisée ni profilage. Aucune donnée n'est vendue ni cédée.</p>
+
+    <h2>Vos droits</h2>
+    <p>Vous avez le droit d'<strong>accéder</strong> à vos données, de les faire <strong>rectifier</strong> ou <strong>effacer</strong>, d'en <strong>limiter</strong> le traitement et de vous <strong>opposer</strong> au traitement fondé sur notre intérêt légitime (RGPD, art. 15 à 21).</p>
+    <ul>
+      <li><strong>Par e-mail</strong>, à <a href="mailto:salimelqalb.ilyass@gmail.com">salimelqalb.ilyass@gmail.com</a>. Nous répondons dans un délai d'un mois.
+        <ul>
+          <li>Les statistiques Umami ne permettent pas de vous retrouver : elles ne gardent ni nom, ni adresse IP, ni cookie. Nous vous le dirons si nous ne pouvons pas vous identifier (art. 11).</li>
+          <li>Pour les journaux de Netlify, nous transmettrons votre demande à l'hébergeur.</li>
+        </ul>
+      </li>
+      <li><strong>Vous-même, tout de suite :</strong>
+        <ul>
+          <li>le bouton d'opposition aux <a href="#statistiques">statistiques</a> ;</li>
+          <li>le bouton ci-dessous pour effacer ce que le site a stocké dans votre navigateur ;</li>
+          <li>« Quitter la salle » pendant une visite entre amis.</li>
+        </ul>
+      </li>
+      <li><strong>Réclamation :</strong> vous pouvez saisir la CNIL (Commission nationale de l'informatique et des libertés), 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, ou en ligne sur <a href="https://www.cnil.fr/fr/plaintes">cnil.fr/fr/plaintes</a>.</li>
+    </ul>
+
+    <div class="action" id="effacer">
+      <p><strong>Effacer mes données locales :</strong> vide le <code>localStorage</code> et le <code>sessionStorage</code> du site dans ce navigateur. Cela efface les décisions Data Detective et remet le compteur EROOM à zéro. Votre éventuel refus des statistiques est gardé : pour le retirer, utilisez le bouton de la partie 2.</p>
+      <p><button type="button" class="btn btn-ghost" id="effacer-bouton">Effacer mes données locales</button></p>
+      <p id="effacer-etat" aria-live="polite"></p>
+    </div>
+
+    <h2>Modifications</h2>
+    <p>Cette politique est mise à jour à chaque fois que le site change sa façon de traiter des données. Dernière mise à jour : 4 décembre 2026.</p>
   </main>
-  <footer class="footer"><a href="/mentions-legales.html">Mentions légales</a></footer>
+  <footer class="footer"><a href="/">Accueil</a><a href="/mentions-legales.html">Mentions légales</a></footer>
   <script type="module" src="/src/confidentialite.js"></script>
 </body>
 </html>
