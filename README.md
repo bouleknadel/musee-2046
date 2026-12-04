@@ -5,7 +5,7 @@
 Un musée en ligne des réussites de l'Humanité de 2006 à 2046, entre inventions réelles et « souvenirs du futur ».
 
 **Équipe localhost:212** · INSA Rouen Normandie · Nuit de l'Info 2026
-Mandour Ilyass, Bouleknadel Abderrahmane, Salim Elqalb Mohamed Ilyass, Marnissi Bilal, Mataich Walid
+SALIM ELQALB Mohamed Ilyass, MANDOUR Ilyass, BOULEKNADEL Abderrahmane, MARNISSI Bilal, MATAICH Walid
 
 | | |
 |---|---|
