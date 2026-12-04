@@ -42,7 +42,6 @@
   .ok { color: #126b2f; font-weight: 700; }
   .p4 { font-size: 8.9pt; line-height: 1.32; }
   .p4 h3 { margin-top: 2mm; }
-  .a-verifier { background: #ffe9b3; padding: 0 1mm; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -77,7 +76,7 @@
   <ul>
     <li><strong>Inventaire avant d'écrire.</strong> Nous avons relu tout le code et les bibliothèques embarquées : chaque donnée stockée, chaque requête vers un autre domaine, chaque service tiers. Les documents légaux sont écrits à partir de cet inventaire (<code>docs/inventaire-rgpd.md</code>), traitement par traitement.</li>
     <li><strong>Pas de traceur soumis à consentement, donc pas de bandeau.</strong> Le site ne dépose aucun cookie. Les trois clés de stockage local servent seulement des fonctions que l'utilisateur voit ou demande, ou son propre refus des statistiques : <code>musee2046.eroom</code>, <code>musee2046.detective.decisions</code> et <code>umami.disabled</code>. Rien n'en sort.</li>
-    <li><strong>Audience mesurée sans cookie</strong> avec Umami. La mesure est configurée pour l'exemption CNIL : finalité unique, statistiques agrégées, pas de recoupement, conservation de 6 mois. Elle ne compte que le domaine public (<code>data-domains</code>). Un bouton permet de s'y opposer et indique l'état du choix.</li>
+    <li><strong>Audience mesurée sans cookie</strong> avec Umami, statistiques stockées dans l'Union européenne. La mesure est configurée pour l'exemption CNIL : finalité unique, statistiques agrégées, pas de recoupement, conservation de 6 mois. Elle ne compte que le domaine public (<code>data-domains</code>). Un bouton permet de s'y opposer et indique l'état du choix.</li>
     <li><strong>Pas de serveur, donc pas de base de données à protéger.</strong> La visite entre amis passe directement entre navigateurs (WebRTC). Le prénom, la position et les messages ne sont conservés nulle part. Le code P2P n'est même pas téléchargé tant que l'utilisateur ne crée pas de salle ou n'en rejoint pas une.</li>
     <li><strong>Partage sans pistage.</strong> Les boutons LinkedIn, X et Facebook sont de simples liens avec <code>rel="noopener noreferrer"</code> : aucun script ni widget de réseau social, rien n'est chargé avant le clic.</li>
     <li><strong>Minimisation (RGPD, art. 5).</strong> Prénom limité à 20 caractères, messages à 300, positions arrondies et envoyées seulement quand elles changent. Pas de compte, pas d'e-mail demandé, pas de police, de CDN ni de vidéo externe. Les icônes sont en SVG dans le code.</li>
@@ -120,8 +119,8 @@
         <td>Intérêt légitime (6.1.f). Exemptée de consentement (art. 82, conditions CNIL), avec droit d'opposition</td>
         <td>URL et titre de la page, référent, langue, taille d'écran. Navigateur, système, appareil et pays, région ou ville déduits de l'IP et du User-Agent. Identifiant de visite haché (IP + User-Agent + sel mensuel). IP non enregistrée dans les statistiques</td>
         <td>Visiteurs de <code>musee-2046.netlify.app</code> qui ne se sont pas opposés</td>
-        <td><strong>Umami Software, Inc.</strong> (Umami Cloud, sous-traitant, art. 28), 28 Geary St, Suite 650 #243, San Francisco, CA, États-Unis. Statistiques stockées dans la région de données du compte : <span class="a-verifier">UE ou États-Unis, à vérifier</span>. Script servi via Cloudflare et Vercel. Clauses contractuelles types (DPA Umami). Statistiques agrégées publiques via un lien de partage</td>
-        <td>6 mois (offre Hobby d'Umami Cloud), sous le plafond CNIL de 25 mois. Le choix d'opposition reste dans le navigateur jusqu'à ce qu'il soit retiré</td>
+        <td><strong>Umami Software, Inc.</strong> (Umami Cloud, sous-traitant, art. 28), 28 Geary St, Suite 650 #243, San Francisco, CA, États-Unis. Statistiques stockées dans l'<strong>Union européenne</strong> (région de données UE du compte). Script servi via Cloudflare et Vercel (réseau mondial). Support et journaux d'exploitation possibles hors UE : clauses contractuelles types (DPA Umami). Statistiques agrégées publiques via un lien de partage</td>
+        <td>6 mois (offre gratuite Hobby d'Umami Cloud, celle du compte), sous le plafond CNIL de 25 mois, hors copies de sauvegarde. Le choix d'opposition reste dans le navigateur jusqu'à ce qu'il soit retiré</td>
         <td>Aucun cookie. Requêtes sans identifiants (<code>credentials: "omit"</code>). Mesure limitée au domaine public (<code>data-domains</code>). Code de salle retiré des adresses envoyées (<code>data-before-send</code>). Opposition via <code>localStorage umami.disabled</code>. Accès au tableau de bord réservé à l'équipe</td>
       </tr>
       <tr>
@@ -185,7 +184,7 @@
       <ul>
         <li>finalité <strong>strictement limitée</strong> à la mesure d'audience du seul Musée 2046, pour son compte ;</li>
         <li>résultats <strong>agrégés</strong>, sans recoupement avec d'autres traitements, ni suivi sur d'autres sites, ni transmission à des tiers. Umami est sous-traitant ;</li>
-        <li>localisation pas plus fine que la ville, IP non enregistrée ;</li>
+        <li>localisation pas plus fine que la ville, IP non enregistrée, statistiques stockées dans l'UE ;</li>
         <li>conservation de <strong>6 mois</strong>, sous le plafond de 25 mois ;</li>
         <li><strong>information</strong> dans la politique de confidentialité et <strong>droit d'opposition</strong> en un clic, réversible, qui affiche l'état actuel.</li>
       </ul>

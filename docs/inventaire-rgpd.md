@@ -85,7 +85,7 @@ Les liens vers LinkedIn, X et Facebook sont de simples liens `<a>`, avec `target
 | Service | Rôle | Statut | Lieu |
 |---|---|---|---|
 | **Netlify, Inc.**, 101 2nd Street, San Francisco, CA 94105, États-Unis | Hébergement du site et journaux techniques du serveur (IP, date, page demandée, User-Agent) | Sous-traitant (art. 28 RGPD), selon son DPA | États-Unis et réseau mondial de diffusion. Netlify est certifié EU-U.S. Data Privacy Framework et utilise les clauses contractuelles types (politique de confidentialité, mise à jour le 4 novembre 2026) |
-| **Umami Software, Inc.** (Umami Cloud), 28 Geary St, Suite 650 #243, San Francisco, Californie, États-Unis | Mesure d'audience | Sous-traitant (art. 28 RGPD), selon son DPA (umami.is/dpa) | Région US ou UE choisie à la création du compte (visible dans *Settings > Account > Data region*) : **[À VÉRIFIER]**. Le script est servi via Cloudflare et Vercel. Transferts encadrés par les clauses contractuelles types (DPA) |
+| **Umami Software, Inc.** (Umami Cloud), 28 Geary St, Suite 650 #243, San Francisco, Californie, États-Unis | Mesure d'audience | Sous-traitant (art. 28 RGPD), selon son DPA (umami.is/dpa) | **Union européenne** : région de données UE du compte (*Settings > Account > Data region*), confirmée par l'équipe le 4 décembre 2026. Offre gratuite Hobby : 6 mois de conservation, hors copies de sauvegarde. D'après Umami, la région ne concerne que le stockage des statistiques : le CDN (Cloudflare, Vercel), la sécurité, le support et les journaux d'exploitation peuvent passer hors de la région. Transferts éventuels encadrés par les clauses contractuelles types (DPA) |
 | Relais Nostr (5, cités au § 4.3) | Mise en relation de la visite entre amis | Destinataires techniques, gérés par des tiers, sans contrat | Non publié |
 | Google, Cloudflare (STUN) | Découverte de l'adresse publique pour WebRTC | Destinataires techniques | États-Unis, réseau mondial |
 | LinkedIn, X, Facebook | Partage, seulement si l'utilisateur clique | Responsables de traitement indépendants, après le clic | Hors de notre contrôle |
@@ -111,12 +111,11 @@ Pas de :
   - une finalité limitée à l'audience ;
   - des données agrégées, sans recoupement ni suivi entre sites ;
   - pas de transmission à des tiers autres que le sous-traitant ;
-  - une conservation de 25 mois au plus (Umami Cloud, offre Hobby : 6 mois) ;
+  - une conservation de 25 mois au plus (Umami Cloud, offre Hobby du compte : 6 mois) ;
   - un droit d'opposition simple : le bouton.
 - La visite entre amis est un service lancé par l'utilisateur : sa base légale est l'exécution du service demandé (art. 6.1.b RGPD). L'adresse IP visible des autres participants et des relais doit être annoncée **avant** de rejoindre une salle.
-- **À vérifier par l'équipe :**
-  - la région de données du compte Umami et l'offre souscrite. Avec l'offre Hobby, la durée de conservation est de 6 mois ;
-  - le téléphone de Netlify : il n'est donné ni dans sa politique de confidentialité, ni dans ses conditions d'utilisation, ni sur sa page de contact (consultées le 4 décembre 2026).
+- **Confirmé par l'équipe le 4 décembre 2026** : compte Umami Cloud en région de données **UE**, offre **Hobby** (gratuite, 6 mois de conservation).
+- **Reste à vérifier :** le téléphone de Netlify. Il n'est donné ni dans sa politique de confidentialité, ni dans ses conditions d'utilisation, ni sur sa page de contact (consultées le 4 décembre 2026).
 
 ## 8. Vérification du 4 décembre 2026 (build de production)
 
