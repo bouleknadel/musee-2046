@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9" data-domains="musee-2046.netlify.app"></script>
+  <script>function umamiSansSalle(t,p){for(const k of["url","referrer"])if(p[k])p[k]=p[k].replace(/([?&])salle=[^&#]*&?/,"$1").replace(/[?&]$/,"");return p}</script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9" data-domains="musee-2046.netlify.app" data-before-send="umamiSansSalle"></script>
   <title>Salle — Musée 2046</title>
   <link rel="stylesheet" href="/src/css/base.css">
   <link rel="stylesheet" href="/src/css/salle.css">

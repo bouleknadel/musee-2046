@@ -15,7 +15,7 @@ Projet pour la **Nuit de l'Info 2026** : un musée en ligne des inventions de 20
 
 1. **EROOM** : chaque page doit peser ≤ 2/3 de la précédente, ou ≤ 30 Ko. L'accueil est la page la plus lourde. **Ne jamais alourdir `salle.html` ni `fiche.html`** (ni leurs JS/CSS associés).
 2. **Conforme RGPD** : **aucune ressource externe**. Pas de Google Fonts, pas de CDN, pas d'images distantes, pas de YouTube/iframes tierces. Tout est servi localement.
-   - **Seule exception autorisée** : le script de mesure d'audience **Umami Cloud** (`https://cloud.umami.is/script.js`, `defer`, `data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9"`, `data-domains="musee-2046.netlify.app"`), présent sur toutes les pages HTML. Il ne dépose aucun cookie ; le droit d'opposition (`localStorage` `umami.disabled`) est dans `confidentialite.html`.
+   - **Seule exception autorisée** : le script de mesure d'audience **Umami Cloud** (`https://cloud.umami.is/script.js`, `defer`, `data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9"`, `data-domains="musee-2046.netlify.app"`, `data-before-send="umamiSansSalle"` : la petite fonction inline qui le précède retire le code de salle `?salle=` des adresses envoyées), présent sur toutes les pages HTML. Il ne dépose aucun cookie ; le droit d'opposition (`localStorage` `umami.disabled`) est dans `confidentialite.html`.
    - Les relais Nostr et serveurs STUN de Trystero ne sont contactés que pendant une visite entre amis.
    - Les boutons de partage (LinkedIn, X, Facebook) sont de simples liens : aucun script ni widget de réseau social.
    - Toute nouvelle donnée stockée ou requête vers un autre domaine doit être ajoutée à `docs/inventaire-rgpd.md`, à `confidentialite.html` et au registre (`docs/conforme-by-design.html`).

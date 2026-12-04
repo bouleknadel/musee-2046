@@ -73,4 +73,11 @@ Toutes les données sont dans **`public/data/inventions.json`**.
 - Appliqué au musée : score 50 → 63/100 brut (76 → 96/100 après tri des faux positifs). En plus, avec un ami à l'écran, on passe de 39-45 à 55 images/s, et la 3D s'arrête sous la fenêtre « Visite entre amis » et au repos en mouvement réduit. Voir [`greenskill/rapport-apres.md`](greenskill/rapport-apres.md).
 
 ### 🔒 Conforme by design (IUT Bayonne)
-- Aucun cookie, aucune ressource tierce (polices, CDN, vidéos). *(à compléter : Umami, boutons de partage, PDF)*
+- **Zéro cookie, zéro bandeau** : aucun traceur soumis à consentement. Le stockage local (compteur EROOM, décisions Data Detective, refus des statistiques) reste dans le navigateur.
+- **Mesure d'audience Umami Cloud**, sans cookie : seule ressource externe. Elle est limitée au domaine public, et le code de salle est retiré des adresses envoyées. Droit d'opposition par un bouton dans la [politique de confidentialité](confidentialite.html). [Statistiques publiques](https://cloud.umami.is/share/FP7Djr9gNZma2EzK). Page témoin : `/fiche.html?id=crispr`.
+- **Partage** LinkedIn, X et Facebook par de simples liens : rien n'est chargé avant le clic.
+- Documents :
+  - [inventaire du code](docs/inventaire-rgpd.md), avec la vérification ;
+  - [mentions légales](mentions-legales.html) ;
+  - [politique de confidentialité](confidentialite.html) ;
+  - dossier pour le jury, 4 pages : [PDF](docs/conforme-by-design.pdf), à partir de [conforme-by-design.html](docs/conforme-by-design.html).

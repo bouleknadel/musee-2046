@@ -52,10 +52,13 @@ Aucune police, image, vidéo, iframe ni bibliothèque n'est chargée depuis un a
 ### 4.2 Umami Cloud : à chaque page
 
 - `GET https://cloud.umami.is/script.js` : le script de mesure, avec `defer` et `data-website-id="a344356b-741e-4fd1-b590-e8de1d597ec9"`.
-- `POST https://gateway.umami.is/api/send` : une requête par page vue. Elle n'est envoyée que si :
+- `POST https://gateway.umami.is/api/send` : une requête par page vue, et aussi quand l'adresse change sans rechargement (`history.pushState`/`replaceState`, par exemple en créant une salle). Elle n'est envoyée que si :
   - l'adresse est `musee-2046.netlify.app` (`data-domains`), donc pas en local ni sur les aperçus Netlify ;
   - et `umami.disabled` est absent.
-- Contenu envoyé, lu dans le script : identifiant du site, nom de domaine, chemin et paramètres de la page, titre, référent, langue du navigateur, taille de l'écran, et éventuels paramètres UTM ou identifiants de clic publicitaire présents dans l'adresse.
+- Contenu envoyé, lu dans le script et observé dans le navigateur : `website, screen, language, title, hostname, url, referrer`. S'y ajoutent les éventuels paramètres UTM ou identifiants de clic publicitaire présents dans l'adresse.
+- **Le code de salle est retiré** : la fonction inline `umamiSansSalle` (`data-before-send`) enlève `salle=…` de `url` et de `referrer` avant l'envoi. Sans elle, Umami aurait reçu `/?salle=CODE` à chaque création de salle ou arrivée par un lien d'invitation, et le code aurait été visible sur la page de statistiques publique.
+- Le compteur EROOM ne voit pas le poids du script Umami : c'est une ressource d'un autre domaine, sans en-tête `Timing-Allow-Origin`. Son poids réel est de 4 421 octets transférés (brotli/gzip).
+- Un bloqueur de publicité peut bloquer `cloud.umami.is` (`ERR_BLOCKED_BY_CLIENT`) : la visite n'est alors pas comptée, et le site fonctionne normalement.
 - Umami Cloud reçoit aussi, comme tout serveur, l'**adresse IP** et le **User-Agent** de la requête. D'après la documentation d'Umami (pages « Metric definitions » et « Privacy », consultées le 4 décembre 2026) :
   - il en déduit le navigateur, le système, le type d'appareil et une localisation approximative (pays, région, ville) ;
   - il calcule un identifiant de session par hachage de l'identifiant du site, de l'IP, du User-Agent et d'un sel qui change chaque mois ;
@@ -114,3 +117,26 @@ Pas de :
 - **À vérifier par l'équipe :**
   - la région de données du compte Umami et l'offre souscrite. Avec l'offre Hobby, la durée de conservation est de 6 mois ;
   - le téléphone de Netlify : il n'est donné ni dans sa politique de confidentialité, ni dans ses conditions d'utilisation, ni sur sa page de contact (consultées le 4 décembre 2026).
+
+## 8. Vérification du 4 décembre 2026 (build de production)
+
+Méthode : Chrome headless sans extension, piloté en CDP.
+- `musee-2046.netlify.app` était redirigé vers le build local servi en https (`--host-resolver-rules`), pour que `data-domains` s'applique comme en production.
+- Les envois vers `gateway.umami.is` étaient interceptés et ne sont pas partis : aucune visite de test n'a été comptée.
+
+Parcours : accueil, salle, fiche, page Vérifier (avec une décision), confidentialité (opposition, effacement, réactivation), arrivée par `/?salle=TEST42`, création puis départ d'une salle, et clic sur un bouton de partage.
+
+| Vérification | Résultat |
+|---|---|
+| Cookies du navigateur (tous domaines) avant le clic de partage | **0** |
+| `document.cookie` sur chaque page | `""` |
+| Netlify en production (`curl -I` sur `/`, `/fiche.html?id=crispr`, `/data/inventions.json`) | Pas de `Set-Cookie`. HTTPS imposé (`Strict-Transport-Security` avec `preload`) |
+| Stockage après le parcours | `localStorage` : `musee2046.detective.decisions` et `umami.disabled`. `sessionStorage` : `musee2046.eroom`. IndexedDB : aucune base, même pendant la visite entre amis |
+| Requêtes vers un autre domaine, navigation normale | Seulement `cloud.umami.is/script.js` et `gateway.umami.is/api/send` (une par page vue) |
+| Après « Ne pas être compté » | État et libellé du bouton mis à jour, `umami.disabled = 1`. Fiche, accueil et confidentialité : **aucun** `/api/send`. Le script est toujours téléchargé, mais n'envoie rien |
+| Après « Être de nouveau compté » | `umami.disabled` retiré, `/api/send` de nouveau envoyé |
+| « Effacer mes données locales » | Décisions et compteur EROOM effacés, `umami.disabled` conservé |
+| Contenu de `/api/send` | `website, screen, language, title, hostname, url, referrer`. Arrivée par `/?salle=TEST42` et création de salle : `url` envoyée = `/`, le code est retiré |
+| WebSocket | **Aucune** avant « Créer la salle ». Ensuite, les 5 relais prévus (`relay.nostr.com`, `relay.masize.com`, `relay.primal.net`, `nostr.chaima.info`, `relay.guggero.org`). Celles qui étaient encore ouvertes ont été fermées par « Quitter la salle » |
+| Clic (réel) sur « LinkedIn » | Nouvel onglet vers `linkedin.com/…shareArticle?url=https://musee-2046.netlify.app/fiche.html?id=crispr`. Les cookies LinkedIn n'apparaissent **qu'après** ce clic, sur le site de LinkedIn |
+| Poids gzip (HTML + CSS + JS + `inventions.json`) + Umami (4 421 o) | Salle : 12 097 + 4 421 = **16,5 Ko**. Fiche : 11 410 + 4 421 = **15,8 Ko**. Les deux sont sous le seuil EROOM de 30 Ko |

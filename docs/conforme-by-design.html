@@ -63,7 +63,7 @@
 
   <div class="temoin">
     <strong>Page témoin à visiter :</strong> <a href="https://musee-2046.netlify.app/fiche.html?id=crispr">https://musee-2046.netlify.app/fiche.html?id=crispr</a><br>
-    Ouvrez-la, puis le lien des statistiques publiques : la vue de <code>/fiche.html?id=crispr</code> apparaît dans les pages vues, en quelques secondes. Si vous avez cliqué sur « Ne pas être compté » dans la politique de confidentialité, votre visite n'apparaîtra pas : c'est voulu.
+    Ouvrez-la, puis le lien des statistiques publiques : la vue de <code>/fiche.html?id=crispr</code> apparaît dans les pages vues, en quelques secondes. Si vous avez cliqué sur « Ne pas être compté » dans la politique de confidentialité, votre visite n'apparaîtra pas : c'est voulu. Un bloqueur de publicité qui bloque <code>cloud.umami.is</code> l'empêche aussi d'apparaître.
   </div>
 
   <div class="chiffres">
@@ -122,7 +122,7 @@
         <td>Visiteurs de <code>musee-2046.netlify.app</code> qui ne se sont pas opposés</td>
         <td><strong>Umami Software, Inc.</strong> (Umami Cloud, sous-traitant, art. 28), 28 Geary St, Suite 650 #243, San Francisco, CA, États-Unis. Statistiques stockées dans la région de données du compte : <span class="a-verifier">UE ou États-Unis, à vérifier</span>. Script servi via Cloudflare et Vercel. Clauses contractuelles types (DPA Umami). Statistiques agrégées publiques via un lien de partage</td>
         <td>6 mois (offre Hobby d'Umami Cloud), sous le plafond CNIL de 25 mois. Le choix d'opposition reste dans le navigateur jusqu'à ce qu'il soit retiré</td>
-        <td>Aucun cookie. Requêtes sans identifiants (<code>credentials: "omit"</code>). Mesure limitée au domaine public (<code>data-domains</code>). Opposition via <code>localStorage umami.disabled</code>. Accès au tableau de bord réservé à l'équipe</td>
+        <td>Aucun cookie. Requêtes sans identifiants (<code>credentials: "omit"</code>). Mesure limitée au domaine public (<code>data-domains</code>). Code de salle retiré des adresses envoyées (<code>data-before-send</code>). Opposition via <code>localStorage umami.disabled</code>. Accès au tableau de bord réservé à l'équipe</td>
       </tr>
       <tr>
         <td>3. Compteur EROOM</td>
@@ -211,13 +211,13 @@
 
   <h2>Les preuves : à vérifier soi-même en 2 minutes</h2>
   <table class="verif">
-    <tr><th>Test (Chrome, DevTools ouverts, F12)</th><th>Résultat attendu et observé</th></tr>
-    <tr><td><strong>Application &gt; Cookies &gt; https://musee-2046.netlify.app</strong>, après avoir visité l'accueil, une salle, une fiche et la page Vérifier</td><td>Liste <strong>vide</strong>. <code>document.cookie</code> renvoie <code>""</code>.</td></tr>
+    <tr><th>Test (Chrome, DevTools ouverts, F12)</th><th>Résultat attendu, observé le 4/12/2026 sur le build (Chrome sans extension)</th></tr>
+    <tr><td><strong>Application &gt; Cookies &gt; https://musee-2046.netlify.app</strong>, après avoir visité l'accueil, une salle, une fiche et la page Vérifier</td><td>Liste <strong>vide</strong>. <code>document.cookie</code> renvoie <code>""</code>. Netlify n'envoie aucun <code>Set-Cookie</code>.</td></tr>
     <tr><td><strong>Application &gt; Local / Session storage</strong></td><td>Au plus <code>musee2046.eroom</code> (session), <code>musee2046.detective.decisions</code> (après une décision) et <code>umami.disabled</code> (après un refus). Rien d'autre.</td></tr>
-    <tr><td><strong>Réseau</strong>, filtre <code>-domain:musee-2046.netlify.app</code>, navigation normale</td><td>Seulement <code>cloud.umami.is/script.js</code> et <code>gateway.umami.is/api/send</code> (une requête par page vue).</td></tr>
-    <tr><td><strong>Réseau</strong>, filtre <code>WS</code>, après « Visiter avec des amis » puis « Créer la salle »</td><td>Les 5 relais Nostr (<code>wss://</code>) apparaissent <strong>seulement à ce moment</strong>. Rien avant, et plus rien après « Quitter la salle ».</td></tr>
+    <tr><td><strong>Réseau</strong>, filtre <code>-domain:musee-2046.netlify.app</code>, navigation normale</td><td>Seulement <code>cloud.umami.is/script.js</code> et <code>gateway.umami.is/api/send</code> (une requête par page vue). L'envoi contient <code>website, screen, language, title, hostname, url, referrer</code>, sans le code de salle.</td></tr>
+    <tr><td><strong>Réseau</strong>, filtre <code>WS</code>, après « Visiter avec des amis » puis « Créer la salle »</td><td>Les 5 relais Nostr (<code>wss://</code>) apparaissent <strong>seulement à ce moment</strong>. Rien avant. Fermés par « Quitter la salle ». Aucune base IndexedDB.</td></tr>
     <tr><td>Politique de confidentialité : « <strong>Ne pas être compté</strong> », puis page suivante</td><td>État affiché « vos visites ne sont pas comptées ». <code>localStorage.umami.disabled = "1"</code>. <strong>Plus aucune</strong> requête <code>/api/send</code>.</td></tr>
-    <tr><td>Fiche ou accueil : survoler un bouton de partage</td><td>Lien direct vers le réseau. Aucune requête vers LinkedIn, X ou Facebook avant le clic.</td></tr>
+    <tr><td>Fiche ou accueil : survoler un bouton de partage</td><td>Lien direct vers le réseau. 0 cookie et aucune requête vers LinkedIn, X ou Facebook avant le clic. Au clic, l'onglet LinkedIn s'ouvre avec l'adresse de la fiche.</td></tr>
   </table>
 </section>
 
