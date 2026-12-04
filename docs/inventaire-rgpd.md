@@ -20,7 +20,7 @@ Méthode :
 | `musee2046.detective.decisions` | `localStorage` | `src/data.js`, appelé par `src/verifier.js` (page Data Detective) | Pour chaque décision : identifiant du doublon, choix (`accepte` ou `a-verifier`), motif tapé par l'utilisateur (140 caractères au plus) et date | Jusqu'à ce que l'utilisateur l'efface (bouton « Effacer mes données locales » ou réglages du navigateur) | Non. Sert à masquer le doublon corrigé sur l'accueil et à afficher l'historique |
 | `umami.disabled` | `localStorage` | La politique de confidentialité, quand on clique sur « Ne pas être compté dans les statistiques » | `1` | Jusqu'à ce que l'utilisateur réactive la mesure ou efface les données de son navigateur | Non. Le script Umami le lit et n'envoie alors rien |
 
-Le script Umami **lit** `localStorage["umami.disabled"]` à chaque page. Il n'écrit rien dans le navigateur.
+Le script Umami **lit** la clé `umami.disabled` du `localStorage` à chaque page. Il n'écrit rien dans le navigateur.
 
 Pas d'IndexedDB : Trystero est appelé avec `identity: 'none'` (`src/multijoueur.js`). Son identité est alors éphémère, gardée en mémoire seulement, et son module `identity-idb` n'est pas utilisé. Pas de Cache Storage ni de service worker.
 
@@ -115,7 +115,7 @@ Pas de :
   - un droit d'opposition simple : le bouton.
 - La visite entre amis est un service lancé par l'utilisateur : sa base légale est l'exécution du service demandé (art. 6.1.b RGPD). L'adresse IP visible des autres participants et des relais doit être annoncée **avant** de rejoindre une salle.
 - **Confirmé par l'équipe le 4 décembre 2026** : compte Umami Cloud en région de données **UE**, offre **Hobby** (gratuite, 6 mois de conservation).
-- **Reste à vérifier :** le téléphone de Netlify. Il n'est donné ni dans sa politique de confidentialité, ni dans ses conditions d'utilisation, ni sur sa page de contact (consultées le 4 décembre 2026).
+- **Téléphone de Netlify** : il n'est donné ni dans sa politique de confidentialité, ni dans ses conditions d'utilisation, ni sur sa page de contact (consultées le 4 décembre 2026). Les mentions légales indiquent donc « Téléphone non communiqué par l'hébergeur » et renvoient à la page de contact officielle https://www.netlify.com/support/ (vérifiée le 4 décembre 2026).
 
 ## 8. Vérification du 4 décembre 2026 (build de production)
 
