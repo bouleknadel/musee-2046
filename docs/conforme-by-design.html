@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Musée 2046 — Conforme by design</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm; }
+  @page registre { size: A4 landscape; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  html { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #1d2333; font-size: 9.6pt; line-height: 1.36; }
+  body { margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 2mm; color: #0e1530; }
+  h2 { font-size: 13pt; margin: 5mm 0 2mm; color: #0e1530; border-bottom: 2px solid #e8b04b; padding-bottom: 1mm; }
+  h3 { font-size: 10.5pt; margin: 3.5mm 0 1mm; color: #0e1530; }
+  p { margin: 1.5mm 0; }
+  ul { margin: 1mm 0; padding-left: 5mm; }
+  li { margin: .6mm 0; }
+  a { color: #8a5a00; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: #f3efe4; padding: 0 1mm; border-radius: 1mm; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .sous-titre { font-size: 12pt; color: #5b6275; margin: 0 0 4mm; }
+  .cartouche { display: grid; grid-template-columns: 38mm 1fr; gap: 1.2mm 4mm; background: #f7f4ec; border-left: 4px solid #e8b04b; padding: 3mm 4mm; }
+  .cartouche dt { font-weight: 700; }
+  .cartouche dd { margin: 0; }
+  .chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 3mm 0; }
+  .chiffres div { border: 1px solid #e3dccb; border-radius: 2mm; padding: 1.8mm; text-align: center; }
+  .chiffres strong { display: block; font-size: 20pt; color: #0e1530; line-height: 1.1; }
+  .chiffres span { font-size: 8.5pt; color: #5b6275; }
+  .temoin { border: 2px solid #0e1530; border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .registre { page: registre; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.6pt; line-height: 1.3; }
+  th, td { border: 1px solid #cfc8b6; padding: 1.3mm 1.5mm; vertical-align: top; text-align: left; }
+  th { background: #0e1530; color: #fff; font-size: 7.8pt; }
+  td:first-child { font-weight: 700; background: #f7f4ec; }
+  tr { break-inside: avoid; }
+  td ul { padding-left: 3.5mm; margin: 0; }
+  .note { font-size: 8pt; color: #5b6275; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .verif { border-collapse: collapse; font-size: 8.4pt; }
+  .verif td:first-child { width: 48%; }
+  .ok { color: #126b2f; font-weight: 700; }
+  .p4 { font-size: 8.9pt; line-height: 1.32; }
+  .p4 h3 { margin-top: 2mm; }
+  .a-verifier { background: #ffe9b3; padding: 0 1mm; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1 ============ -->
+<section class="page">
+  <h1>Musée 2046 — Conforme by design</h1>
+  <p class="sous-titre">Défi « Conforme by design » (IUT de Bayonne) · Nuit de l'Info 2026</p>
+
+  <dl class="cartouche">
+    <dt>Équipe</dt><dd><strong>localhost:212</strong>, INSA Rouen Normandie</dd>
+    <dt>Membres</dt><dd>Mandour Ilyass, Bouleknadel Abderrahmane, Salim Elqalb Mohamed Ilyass, Marnissi Bilal, Mataich Walid</dd>
+    <dt>Responsable de la publication et du traitement</dt><dd>Salim Elqalb Mohamed Ilyass, chef d'équipe · <a href="mailto:salimelqalb.ilyass@gmail.com">salimelqalb.ilyass@gmail.com</a></dd>
+    <dt>Site</dt><dd><a href="https://musee-2046.netlify.app/">https://musee-2046.netlify.app/</a></dd>
+    <dt>Statistiques publiques (Umami)</dt><dd><a href="https://cloud.umami.is/share/FP7Djr9gNZma2EzK">https://cloud.umami.is/share/FP7Djr9gNZma2EzK</a></dd>
+    <dt>Documents</dt><dd><a href="https://musee-2046.netlify.app/mentions-legales.html">/mentions-legales.html</a> · <a href="https://musee-2046.netlify.app/confidentialite.html">/confidentialite.html</a> · inventaire du code : <code>docs/inventaire-rgpd.md</code></dd>
+  </dl>
+
+  <div class="temoin">
+    <strong>Page témoin à visiter :</strong> <a href="https://musee-2046.netlify.app/fiche.html?id=crispr">https://musee-2046.netlify.app/fiche.html?id=crispr</a><br>
+    Ouvrez-la, puis le lien des statistiques publiques : la vue de <code>/fiche.html?id=crispr</code> apparaît dans les pages vues, en quelques secondes. Si vous avez cliqué sur « Ne pas être compté » dans la politique de confidentialité, votre visite n'apparaîtra pas : c'est voulu.
+  </div>
+
+  <div class="chiffres">
+    <div><strong>0</strong><span>cookie déposé</span></div>
+    <div><strong>0</strong><span>bandeau de consentement : aucun traceur ne le demande</span></div>
+    <div><strong>1</strong><span>service externe chargé par défaut : Umami, sans cookie</span></div>
+    <div><strong>0</strong><span>serveur applicatif ni base de données : site statique, P2P</span></div>
+  </div>
+
+  <h2>Notre démarche « privacy by design » (RGPD, art. 25)</h2>
+  <ul>
+    <li><strong>Inventaire avant d'écrire.</strong> Nous avons relu tout le code et les bibliothèques embarquées : chaque donnée stockée, chaque requête vers un autre domaine, chaque service tiers. Les documents légaux sont écrits à partir de cet inventaire (<code>docs/inventaire-rgpd.md</code>), traitement par traitement.</li>
+    <li><strong>Pas de traceur soumis à consentement, donc pas de bandeau.</strong> Le site ne dépose aucun cookie. Les trois clés de stockage local servent seulement des fonctions que l'utilisateur voit ou demande, ou son propre refus des statistiques : <code>musee2046.eroom</code>, <code>musee2046.detective.decisions</code> et <code>umami.disabled</code>. Rien n'en sort.</li>
+    <li><strong>Audience mesurée sans cookie</strong> avec Umami. La mesure est configurée pour l'exemption CNIL : finalité unique, statistiques agrégées, pas de recoupement, conservation de 6 mois. Elle ne compte que le domaine public (<code>data-domains</code>). Un bouton permet de s'y opposer et indique l'état du choix.</li>
+    <li><strong>Pas de serveur, donc pas de base de données à protéger.</strong> La visite entre amis passe directement entre navigateurs (WebRTC). Le prénom, la position et les messages ne sont conservés nulle part. Le code P2P n'est même pas téléchargé tant que l'utilisateur ne crée pas de salle ou n'en rejoint pas une.</li>
+    <li><strong>Partage sans pistage.</strong> Les boutons LinkedIn, X et Facebook sont de simples liens avec <code>rel="noopener noreferrer"</code> : aucun script ni widget de réseau social, rien n'est chargé avant le clic.</li>
+    <li><strong>Minimisation (RGPD, art. 5).</strong> Prénom limité à 20 caractères, messages à 300, positions arrondies et envoyées seulement quand elles changent. Pas de compte, pas d'e-mail demandé, pas de police, de CDN ni de vidéo externe. Les icônes sont en SVG dans le code.</li>
+    <li><strong>Droits faciles à exercer :</strong> un e-mail unique, le bouton d'opposition, « Effacer mes données locales » et « Quitter la salle ».</li>
+  </ul>
+  <p class="note">Sobriété : ces choix vont avec le défi EROOM. Le script Umami (environ 4 Ko compressé) est la seule ressource ajoutée sur les pages Salle et Fiche, qui restent sous le seuil de 30 Ko.</p>
+</section>
+
+<!-- ============ PAGES 2-3 : REGISTRE ============ -->
+<section class="page registre">
+  <h2 style="margin-top:0">Registre des activités de traitement (RGPD, art. 30)</h2>
+  <p><strong>Responsable du traitement :</strong> équipe localhost:212 (Nuit de l'Info 2026, INSA Rouen Normandie), représentée par Salim Elqalb Mohamed Ilyass, <a href="mailto:salimelqalb.ilyass@gmail.com">salimelqalb.ilyass@gmail.com</a>. Pas de délégué à la protection des données (non obligatoire). Registre tenu à jour le 4 décembre 2026.</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:9%">Traitement</th>
+        <th style="width:11%">Finalité</th>
+        <th style="width:9%">Base légale (RGPD, art. 6)</th>
+        <th style="width:15%">Données</th>
+        <th style="width:8%">Personnes concernées</th>
+        <th style="width:17%">Destinataires / sous-traitants et lieu d'hébergement</th>
+        <th style="width:11%">Durée de conservation</th>
+        <th style="width:20%">Mesures de sécurité</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1. Hébergement du site</td>
+        <td>Servir les pages, sécuriser le site, diagnostiquer les pannes</td>
+        <td>Intérêt légitime (6.1.f)</td>
+        <td>Journaux techniques du serveur : adresse IP, date et heure, URL demandée, User-Agent, référent</td>
+        <td>Tous les visiteurs</td>
+        <td><strong>Netlify, Inc.</strong> (sous-traitant, art. 28), 101 2nd Street, San Francisco, CA 94105, États-Unis. Réseau de diffusion mondial. Transfert encadré par le Data Privacy Framework UE–États-Unis et les clauses contractuelles types (décision 2021/914)</td>
+        <td>Fixée par Netlify, sans durée chiffrée dans sa politique (« le temps nécessaire à la finalité »). L'équipe n'exploite pas ces journaux</td>
+        <td>HTTPS imposé. Site 100 % statique : pas de back-end, pas de base de données, pas de compte ni de mot de passe à protéger. Accès au tableau de bord Netlify réservé à l'équipe</td>
+      </tr>
+      <tr>
+        <td>2. Mesure d'audience</td>
+        <td>Compter visites et pages vues pour améliorer le musée. Aucune autre finalité</td>
+        <td>Intérêt légitime (6.1.f). Exemptée de consentement (art. 82, conditions CNIL), avec droit d'opposition</td>
+        <td>URL et titre de la page, référent, langue, taille d'écran. Navigateur, système, appareil et pays, région ou ville déduits de l'IP et du User-Agent. Identifiant de visite haché (IP + User-Agent + sel mensuel). IP non enregistrée dans les statistiques</td>
+        <td>Visiteurs de <code>musee-2046.netlify.app</code> qui ne se sont pas opposés</td>
+        <td><strong>Umami Software, Inc.</strong> (Umami Cloud, sous-traitant, art. 28), 28 Geary St, Suite 650 #243, San Francisco, CA, États-Unis. Statistiques stockées dans la région de données du compte : <span class="a-verifier">UE ou États-Unis, à vérifier</span>. Script servi via Cloudflare et Vercel. Clauses contractuelles types (DPA Umami). Statistiques agrégées publiques via un lien de partage</td>
+        <td>6 mois (offre Hobby d'Umami Cloud), sous le plafond CNIL de 25 mois. Le choix d'opposition reste dans le navigateur jusqu'à ce qu'il soit retiré</td>
+        <td>Aucun cookie. Requêtes sans identifiants (<code>credentials: "omit"</code>). Mesure limitée au domaine public (<code>data-domains</code>). Opposition via <code>localStorage umami.disabled</code>. Accès au tableau de bord réservé à l'équipe</td>
+      </tr>
+      <tr>
+        <td>3. Compteur EROOM</td>
+        <td>Afficher le poids de la page et de la visite (défi de sobriété)</td>
+        <td>Intérêt légitime (6.1.f)</td>
+        <td>Liste des pages vues dans l'onglet (chemin + paramètres) et leur poids en octets</td>
+        <td>Tous les visiteurs</td>
+        <td>Aucun : <code>sessionStorage</code> du navigateur seulement (clé <code>musee2046.eroom</code>). Rien n'est envoyé</td>
+        <td>Jusqu'à la fermeture de l'onglet. Remis à zéro à chaque nouvelle visite</td>
+        <td>Reste sur l'appareil, isolé par origine. Effaçable avec le bouton « Effacer mes données locales »</td>
+      </tr>
+      <tr>
+        <td>4. Décisions Data Detective</td>
+        <td>Garder les décisions sur les doublons (accepter ou laisser à vérifier) et leur historique</td>
+        <td>Exécution du service demandé (6.1.b)</td>
+        <td>Identifiant du doublon, choix, motif tapé (140 caractères au plus), date</td>
+        <td>Utilisateurs de la page Vérifier</td>
+        <td>Aucun : <code>localStorage</code> du navigateur seulement (clé <code>musee2046.detective.decisions</code>). Rien n'est envoyé</td>
+        <td>Jusqu'à effacement par l'utilisateur (bouton ou réglages du navigateur)</td>
+        <td>Reste sur l'appareil. Le motif est échappé à l'affichage (pas d'injection HTML). Effaçable par bouton</td>
+      </tr>
+      <tr>
+        <td>5. Visite entre amis (P2P)</td>
+        <td>Visiter le hall 3D à plusieurs : se voir et discuter</td>
+        <td>Exécution du service demandé (6.1.b) : rien ne démarre sans clic sur « Créer » ou « Rejoindre »</td>
+        <td>Prénom (20 caractères au plus), couleur, position et direction du regard, messages (300 caractères au plus), adresse IP, code de salle</td>
+        <td>Participants à une salle (8 au plus)</td>
+        <td>
+          <ul>
+            <li><strong>Autres participants</strong> : prénom, position, messages et IP (connexion directe).</li>
+            <li><strong>5 relais Nostr publics</strong> (<code>relay.nostr.com</code>, <code>relay.masize.com</code>, <code>relay.primal.net</code>, <code>nostr.chaima.info</code>, <code>relay.guggero.org</code>) : IP et signalisation chiffrée seulement. Gérés par des tiers sans contrat, lieu non publié.</li>
+            <li><strong>STUN Google et Cloudflare</strong> (États-Unis) : IP.</li>
+          </ul>
+        </td>
+        <td>Le temps de la visite, en mémoire. Rien n'est stocké par le site ni dans le navigateur. Messages Nostr « éphémères » (types 20000 à 29999), que les relais ne sont pas censés garder</td>
+        <td>WebRTC chiffré (DTLS) entre navigateurs. Signalisation chiffrée en AES-GCM (clé dérivée de l'application et du code de salle) sous un identifiant haché. Identité éphémère (<code>identity: 'none'</code>). Données reçues validées (types, bornes) et affichées comme texte, jamais comme HTML. 8 participants au plus. Module chargé seulement à la demande</td>
+      </tr>
+      <tr>
+        <td>6. Boutons de partage</td>
+        <td>Partager une fiche ou le musée</td>
+        <td>Aucun traitement par le site (simples liens)</td>
+        <td>Aucune avant le clic. Au clic : l'adresse de la page partagée, dans l'URL du réseau</td>
+        <td>Visiteurs qui cliquent</td>
+        <td>LinkedIn, X ou Facebook, après le clic seulement : responsables de traitement indépendants, selon leurs règles</td>
+        <td>Sans objet pour le site</td>
+        <td>Aucun script, image ni widget tiers. <code>target="_blank"</code>, <code>rel="noopener noreferrer"</code> (pas de référent ni d'accès à la page d'origine)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">Ne figurent pas au registre, car absents du site : comptes, formulaires de contact, newsletter, publicité, profilage, décisions automatisées, données sensibles (art. 9), cookies. Réglages de la 3D (mouvement réduit, mode économie) : lus à chaque chargement (<code>prefers-reduced-motion</code>, <code>saveData</code>), jamais enregistrés.</p>
+</section>
+
+<!-- ============ PAGE 4 ============ -->
+<section class="page p4">
+  <h2 style="margin-top:0">Nos choix pour l'audience et le partage, et les textes appliqués</h2>
+  <div class="deux">
+    <div>
+      <h3>Mesure d'audience : exemptée de consentement</h3>
+      <p>Le script Umami ne dépose pas de cookie. Il lit pourtant des informations du terminal (taille d'écran, langue, <code>localStorage</code>) : la loi Informatique et Libertés, art. 82, s'applique. Il bénéficie de l'exemption prévue pour la mesure d'audience par les lignes directrices de la CNIL sur les cookies et autres traceurs (délibération n° 2020-091 du 17 septembre 2020) et par sa fiche sur les outils de mesure d'audience :</p>
+      <ul>
+        <li>finalité <strong>strictement limitée</strong> à la mesure d'audience du seul Musée 2046, pour son compte ;</li>
+        <li>résultats <strong>agrégés</strong>, sans recoupement avec d'autres traitements, ni suivi sur d'autres sites, ni transmission à des tiers. Umami est sous-traitant ;</li>
+        <li>localisation pas plus fine que la ville, IP non enregistrée ;</li>
+        <li>conservation de <strong>6 mois</strong>, sous le plafond de 25 mois ;</li>
+        <li><strong>information</strong> dans la politique de confidentialité et <strong>droit d'opposition</strong> en un clic, réversible, qui affiche l'état actuel.</li>
+      </ul>
+      <p>Résultat : <strong>aucun bandeau</strong>. Le refus est aussi simple que l'acceptation, puisqu'il n'y a rien à accepter.</p>
+    </div>
+    <div>
+      <h3>Partage : des liens, pas des widgets</h3>
+      <p>Les boutons officiels des réseaux sociaux (scripts, iframes) déposent ou lisent des traceurs <strong>dès l'affichage de la page</strong>, même sans clic. Ils exigeraient donc un consentement préalable et un bandeau. Nous utilisons à la place les <strong>adresses de partage officielles</strong> en simples liens :</p>
+      <ul>
+        <li><code>linkedin.com/sharing/share-offsite/?url=…</code></li>
+        <li><code>x.com/intent/tweet?text=…&amp;url=…</code></li>
+        <li><code>facebook.com/sharer/sharer.php?u=…</code></li>
+      </ul>
+      <p>Icônes en SVG inline. <strong>Rien n'est chargé ni transmis avant le clic.</strong> L'utilisateur choisit ensuite, sur le site du réseau, ce qu'il publie. Aucun consentement n'est donc requis.</p>
+      <h3>Textes cités</h3>
+      <ul>
+        <li><strong>RGPD</strong> : art. 5 (minimisation, limitation de la conservation, transparence), art. 6 (bases légales, dans le registre), art. 13 (information, dans la politique de confidentialité), art. 25 (protection dès la conception et par défaut), art. 30 (registre ci-dessus).</li>
+        <li><strong>Loi Informatique et Libertés, art. 82</strong> : traceurs. Stockage local strictement nécessaire, et mesure d'audience exemptée.</li>
+        <li><strong>LCEN, art. 6</strong> : identification de l'éditeur, du responsable de la publication et de l'hébergeur, dans les mentions légales.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Les preuves : à vérifier soi-même en 2 minutes</h2>
+  <table class="verif">
+    <tr><th>Test (Chrome, DevTools ouverts, F12)</th><th>Résultat attendu et observé</th></tr>
+    <tr><td><strong>Application &gt; Cookies &gt; https://musee-2046.netlify.app</strong>, après avoir visité l'accueil, une salle, une fiche et la page Vérifier</td><td>Liste <strong>vide</strong>. <code>document.cookie</code> renvoie <code>""</code>.</td></tr>
+    <tr><td><strong>Application &gt; Local / Session storage</strong></td><td>Au plus <code>musee2046.eroom</code> (session), <code>musee2046.detective.decisions</code> (après une décision) et <code>umami.disabled</code> (après un refus). Rien d'autre.</td></tr>
+    <tr><td><strong>Réseau</strong>, filtre <code>-domain:musee-2046.netlify.app</code>, navigation normale</td><td>Seulement <code>cloud.umami.is/script.js</code> et <code>gateway.umami.is/api/send</code> (une requête par page vue).</td></tr>
+    <tr><td><strong>Réseau</strong>, filtre <code>WS</code>, après « Visiter avec des amis » puis « Créer la salle »</td><td>Les 5 relais Nostr (<code>wss://</code>) apparaissent <strong>seulement à ce moment</strong>. Rien avant, et plus rien après « Quitter la salle ».</td></tr>
+    <tr><td>Politique de confidentialité : « <strong>Ne pas être compté</strong> », puis page suivante</td><td>État affiché « vos visites ne sont pas comptées ». <code>localStorage.umami.disabled = "1"</code>. <strong>Plus aucune</strong> requête <code>/api/send</code>.</td></tr>
+    <tr><td>Fiche ou accueil : survoler un bouton de partage</td><td>Lien direct vers le réseau. Aucune requête vers LinkedIn, X ou Facebook avant le clic.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>
